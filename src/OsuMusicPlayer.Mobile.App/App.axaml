@@ -5,8 +5,7 @@
   <Application.Styles>
     <FluentTheme />
     <Style Selector="Control">
-      <Setter Property="TextElement.FontFamily" Value="Noto Sans CJK JP" />
+      <Setter Property="TextElement.FontFamily" Value="Noto Sans CJK JP, Noto Sans JP, Yu Gothic UI, Meiryo, sans-serif" />
     </Style>
   </Application.Styles>
 </Application>
-

@@ -1,154 +1,670 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="OsuMusicPlayer.Mobile.App.MainView">
+             xmlns:local="using:OsuMusicPlayer.Mobile.App"
+             x:Class="OsuMusicPlayer.Mobile.App.MainView"
+             x:DataType="local:MobileViewModel"
+             Background="#0C0C0F">
   <UserControl.Styles>
-    <Style Selector="TextBlock"><Setter Property="Foreground" Value="#F5F2FA" /></Style>
-    <Style Selector="TextBlock.muted"><Setter Property="Foreground" Value="#A6A1B6" /><Setter Property="FontSize" Value="12" /></Style>
-    <Style Selector="TextBlock.heading"><Setter Property="FontSize" Value="28" /></Style>
-    <Style Selector="Button">
-      <Setter Property="MinHeight" Value="48" /><Setter Property="CornerRadius" Value="14" />
-      <Setter Property="Background" Value="#272333" /><Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="Foreground" Value="#F5F2FA" /><Setter Property="Padding" Value="14,10" />
+    <Style Selector="TextBlock">
+      <Setter Property="Foreground" Value="#F5F5F7" />
     </Style>
-    <Style Selector="Button.primary"><Setter Property="Background" Value="#F279AF" /><Setter Property="Foreground" Value="#20101B" /></Style>
-    <Style Selector="TextBox"><Setter Property="MinHeight" Value="48" /><Setter Property="CornerRadius" Value="14" /><Setter Property="Background" Value="#211E2C" /><Setter Property="BorderBrush" Value="#393344" /></Style>
-    <Style Selector="ListBox"><Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" /></Style>
-    <Style Selector="ListBoxItem"><Setter Property="MinHeight" Value="76" /><Setter Property="Padding" Value="8" /><Setter Property="CornerRadius" Value="14" /><Setter Property="Margin" Value="0,2" /></Style>
-    <Style Selector="ListBoxItem:selected /template/ ContentPresenter"><Setter Property="Background" Value="#382537" /></Style>
-    <Style Selector="TabItem"><Setter Property="MinHeight" Value="56" /><Setter Property="FontSize" Value="12" /><Setter Property="FontWeight" Value="Normal" /><Setter Property="Padding" Value="12,14" /></Style>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="#9A9AA6" />
+    </Style>
+    <Style Selector="TextBlock.pageTitle">
+      <Setter Property="FontSize" Value="24" />
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="TextBlock.sectionTitle">
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+
+    <Style Selector="Button.chip">
+      <Setter Property="Background" Value="#18181D" />
+      <Setter Property="Foreground" Value="#D4D4DC" />
+      <Setter Property="CornerRadius" Value="99" />
+      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="MinHeight" Value="32" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="Normal" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.chip.active">
+      <Setter Property="Background" Value="#FFFFFF" />
+      <Setter Property="Foreground" Value="#0C0C0F" />
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+
+    <Style Selector="Button.iconBtn">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="6" />
+      <Setter Property="CornerRadius" Value="99" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Button.rowBtn">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0,4" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.rowBtn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#14FFFFFF" />
+    </Style>
+
+    <Style Selector="Button.navItem">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="8,6" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="#8E8E98" />
+    </Style>
+    <Style Selector="Button.navItem.active">
+      <Setter Property="Foreground" Value="#FFFFFF" />
+    </Style>
+
+    <Style Selector="TextBox.searchInput">
+      <Setter Property="Background" Value="#18181D" />
+      <Setter Property="Foreground" Value="#F5F5F7" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="MinHeight" Value="44" />
+      <Setter Property="Padding" Value="14,10" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+
+    <Style Selector="ProgressBar.miniProgress">
+      <Setter Property="MinHeight" Value="2" />
+      <Setter Property="Height" Value="2" />
+      <Setter Property="Background" Value="#383842" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+
+    <Style Selector="Slider.seekSlider">
+      <Setter Property="Foreground" Value="#FFFFFF" />
+      <Setter Property="Background" Value="#30FFFFFF" />
+      <Setter Property="MinHeight" Value="24" />
+      <Style.Resources>
+        <SolidColorBrush x:Key="SliderThumbBackground">#FFFFFF</SolidColorBrush>
+        <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver">#FFFFFF</SolidColorBrush>
+        <SolidColorBrush x:Key="SliderThumbBackgroundPressed">#E4E4EA</SolidColorBrush>
+        <SolidColorBrush x:Key="SliderTrackValueFill">#FFFFFF</SolidColorBrush>
+        <SolidColorBrush x:Key="SliderTrackValueFillPointerOver">#FFFFFF</SolidColorBrush>
+        <SolidColorBrush x:Key="SliderTrackValueFillPressed">#FFFFFF</SolidColorBrush>
+        <SolidColorBrush x:Key="SliderTrackFill">#30FFFFFF</SolidColorBrush>
+        <SolidColorBrush x:Key="SliderTrackFillPointerOver">#40FFFFFF</SolidColorBrush>
+        <SolidColorBrush x:Key="SliderTrackFillPressed">#40FFFFFF</SolidColorBrush>
+      </Style.Resources>
+    </Style>
   </UserControl.Styles>
+
   <UserControl.Resources>
-    <DataTemplate x:Key="TrackTemplate">
-      <Grid ColumnDefinitions="48,*,Auto" ColumnSpacing="12">
-        <Border Width="48" Height="48" CornerRadius="14" Background="#33273F">
-          <TextBlock Text="♪" FontSize="26" Foreground="#F5A3CA" HorizontalAlignment="Center" VerticalAlignment="Center" />
-        </Border>
-        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="5">
-          <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-          <TextBlock Text="{Binding Artist}" Classes="muted" TextTrimming="CharacterEllipsis" />
+    <DataTemplate x:Key="RecentCardTemplate" x:DataType="local:MobileTrackViewModel">
+      <Button Classes="rowBtn" Margin="5,0"
+              Command="{Binding $parent[UserControl].((local:MobileViewModel)DataContext).PlayTrackCommand}"
+              CommandParameter="{Binding}">
+        <StackPanel Spacing="6">
+          <Border Height="104" CornerRadius="12" Background="{Binding CoverBrush}" ClipToBounds="True">
+            <Grid>
+              <Ellipse Width="30" Height="30" Fill="#35FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasArtwork}" />
+              <Image Source="{Binding Artwork}" Stretch="UniformToFill" IsVisible="{Binding HasArtwork}" />
+            </Grid>
+          </Border>
+          <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding Artist}" FontSize="11" Classes="muted" TextTrimming="CharacterEllipsis" Margin="0,-3,0,0" />
         </StackPanel>
-        <TextBlock Grid.Column="2" Text="♪" Foreground="#A6A1B6" VerticalAlignment="Center" />
+      </Button>
+    </DataTemplate>
+
+    <DataTemplate x:Key="HomeTrackRowTemplate" x:DataType="local:MobileTrackViewModel">
+      <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+        <Button Classes="rowBtn" Grid.Column="0"
+                Command="{Binding $parent[UserControl].((local:MobileViewModel)DataContext).PlayTrackCommand}"
+                CommandParameter="{Binding}">
+          <Grid ColumnDefinitions="52,*" ColumnSpacing="12">
+            <Border Width="52" Height="52" CornerRadius="8" Background="{Binding CoverBrush}" ClipToBounds="True">
+              <Image Source="{Binding Artwork}" Stretch="UniformToFill" IsVisible="{Binding HasArtwork}" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+              <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsPlaying}" />
+              <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Bold" Foreground="#1ED760" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsPlaying}" />
+              <TextBlock Text="{Binding SubtitleText}" FontSize="12" Classes="muted" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </Grid>
+        </Button>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="4">
+          <Border Width="18" Height="18" CornerRadius="9" Background="#1ED760" IsVisible="{Binding IsDownloaded}" VerticalAlignment="Center" Margin="0,0,4,0">
+            <TextBlock Text="✓" FontSize="10" FontWeight="Bold" Foreground="#0C0C0F" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <Button Classes="iconBtn" Width="34" Height="34"
+                  IsVisible="{Binding !IsDownloaded}"
+                  Command="{Binding $parent[UserControl].((local:MobileViewModel)DataContext).DownloadTrackCommand}"
+                  CommandParameter="{Binding}"
+                  AutomationProperties.Name="曲を保存"
+                  ToolTip.Tip="オフライン用に保存">
+            <Path Data="M6 1 L6 9 M2 6 L6 10 L10 6 M1 12 L11 12" Stroke="#9A9AA6" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" Width="12" Height="13" />
+          </Button>
+        </StackPanel>
       </Grid>
     </DataTemplate>
+
+    <DataTemplate x:Key="SearchTrackRowTemplate" x:DataType="local:MobileTrackViewModel">
+      <Button Classes="rowBtn" Margin="0,2"
+              Command="{Binding $parent[UserControl].((local:MobileViewModel)DataContext).PlayTrackCommand}"
+              CommandParameter="{Binding}">
+        <Grid ColumnDefinitions="50,*" ColumnSpacing="12">
+          <Border Width="50" Height="50" CornerRadius="8" Background="{Binding CoverBrush}" ClipToBounds="True">
+            <Image Source="{Binding Artwork}" Stretch="UniformToFill" IsVisible="{Binding HasArtwork}" />
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+            <TextBlock Text="{Binding Title}" FontSize="14" TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsPlaying}" />
+            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Bold" Foreground="#1ED760" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsPlaying}" />
+            <TextBlock Text="{Binding BpmSubtitleText}" FontSize="12" Classes="muted" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Grid>
+      </Button>
+    </DataTemplate>
+
+    <DataTemplate x:Key="LibraryTrackRowTemplate" x:DataType="local:MobileTrackViewModel">
+      <Button Classes="rowBtn" Margin="0,3"
+              Command="{Binding $parent[UserControl].((local:MobileViewModel)DataContext).PlayTrackCommand}"
+              CommandParameter="{Binding}">
+        <Grid ColumnDefinitions="54,*,Auto" ColumnSpacing="12">
+          <Border Width="54" Height="54" CornerRadius="8" Background="{Binding CoverBrush}" ClipToBounds="True">
+            <Image Source="{Binding Artwork}" Stretch="UniformToFill" IsVisible="{Binding HasArtwork}" />
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+            <TextBlock Text="{Binding Title}" FontSize="14" TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsPlaying}" />
+            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Bold" Foreground="#1ED760" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsPlaying}" />
+            <TextBlock Text="{Binding SavedSubtitleText}" FontSize="12" Classes="muted" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsDownloaded}" />
+            <TextBlock Text="{Binding SubtitleText}" FontSize="12" Classes="muted" TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsDownloaded}" />
+          </StackPanel>
+          <Border Grid.Column="2" Width="18" Height="18" CornerRadius="9" Background="#1ED760" IsVisible="{Binding IsDownloaded}" VerticalAlignment="Center">
+            <TextBlock Text="✓" FontSize="10" FontWeight="Bold" Foreground="#0C0C0F" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </Grid>
+      </Button>
+    </DataTemplate>
   </UserControl.Resources>
-  <Grid RowDefinitions="Auto,*,Auto,Auto" Background="#131119">
-    <Grid Margin="24,20,24,12" ColumnDefinitions="*,Auto">
-      <StackPanel Orientation="Horizontal" Spacing="8">
-        <TextBlock Text="osu!" Foreground="#F279AF" FontSize="22" />
-        <TextBlock Text="music" FontSize="22" FontWeight="Light" />
-      </StackPanel>
-      <Border Grid.Column="1" Background="#282131" CornerRadius="10" Padding="10,5" VerticalAlignment="Center">
-        <TextBlock Text="MOBILE" FontSize="10" Foreground="#C8B4DC" LetterSpacing="2" />
+
+  <Panel>
+    <!-- ===== Main 4-Tab Shell ===== -->
+    <Grid RowDefinitions="*,Auto,Auto" Background="#0C0C0F">
+
+      <!-- Tab 0: ホーム -->
+      <ScrollViewer Grid.Row="0" IsVisible="{Binding IsHomeTab}" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="20,24,20,16" Spacing="18">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="ホーム" Classes="pageTitle" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Background="#18181D" CornerRadius="99" Padding="12,6" BorderThickness="0"
+                    Command="{Binding SelectTabCommand}" CommandParameter="3"
+                    AutomationProperties.Name="接続状態とデバイス設定">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Ellipse Width="7" Height="7" Fill="#1ED760" IsVisible="{Binding IsConnected}" VerticalAlignment="Center" />
+                <Ellipse Width="7" Height="7" Fill="#8E8E98" IsVisible="{Binding !IsConnected}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding ConnectionBadgeText}" FontSize="11" Foreground="#D4D4DC" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </Grid>
+
+          <!-- Filter chips -->
+          <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Button Classes="chip" Classes.active="{Binding IsHomeFilterAll}" Content="すべて" Command="{Binding SetHomeFilterCommand}" CommandParameter="0" />
+              <Button Classes="chip" Classes.active="{Binding IsHomeFilterFavourite}" Content="お気に入り" Command="{Binding SetHomeFilterCommand}" CommandParameter="1" />
+              <Button Classes="chip" Classes.active="{Binding IsHomeFilterOffline}" Content="オフライン" Command="{Binding SetHomeFilterCommand}" CommandParameter="2" />
+              <Button Classes="chip" Classes.active="{Binding IsHomeFilterHighBpm}" Content="BPM 180+" Command="{Binding SetHomeFilterCommand}" CommandParameter="3" />
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- Recently played cards -->
+          <StackPanel Spacing="10" IsVisible="{Binding HasRecentTracks}">
+            <TextBlock Text="最近再生した曲" Classes="sectionTitle" />
+            <ItemsControl ItemsSource="{Binding RecentTracks}" ItemTemplate="{StaticResource RecentCardTemplate}" Margin="-5,0">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Rows="1" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+            </ItemsControl>
+          </StackPanel>
+
+          <!-- Track list -->
+          <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="ライブラリからピックアップ" Classes="sectionTitle" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding HomeCountText}" FontSize="12" Classes="muted" VerticalAlignment="Center" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding HomeTracks}" ItemTemplate="{StaticResource HomeTrackRowTemplate}" />
+            <Border Background="#18181D" CornerRadius="14" Padding="20" IsVisible="{Binding !HasHomeTracks}">
+              <StackPanel Spacing="10" HorizontalAlignment="Center">
+                <TextBlock Text="曲がまだ表示されていません" FontSize="15" FontWeight="Bold" HorizontalAlignment="Center" />
+                <TextBlock Text="「デバイス」タブから PC サーバーに接続すると曲が表示されます。" FontSize="12" Classes="muted" TextWrapping="Wrap" TextAlignment="Center" />
+                <Button Background="#FFFFFF" Foreground="#0C0C0F" FontWeight="Bold" FontSize="12" CornerRadius="99" Padding="18,9" HorizontalAlignment="Center"
+                        Content="デバイスと接続へ" Command="{Binding SelectTabCommand}" CommandParameter="3" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Tab 1: 検索 -->
+      <ScrollViewer Grid.Row="0" IsVisible="{Binding IsSearchTab}" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="20,24,20,16" Spacing="18">
+          <TextBlock Text="検索" Classes="pageTitle" />
+
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBox Classes="searchInput" Text="{Binding SearchText}" Watermark="曲名、アーティスト、マッパーを検索" AutomationProperties.Name="楽曲を検索">
+              <TextBox.InnerLeftContent>
+                <Path Data="M7 1 C3.7 1 1 3.7 1 7 C1 10.3 3.7 13 7 13 C8.4 13 9.7 12.5 10.7 11.7 L14.5 15.5 L15.9 14.1 L12.1 10.3 C12.7 9.3 13 8.2 13 7 C13 3.7 10.3 1 7 1 Z M7 3 C9.2 3 11 4.8 11 7 C11 9.2 9.2 11 7 11 C4.8 11 3 9.2 3 7 C3 4.8 4.8 3 7 3 Z"
+                      Fill="#9A9AA6" Width="15" Height="15" Margin="14,0,0,0" VerticalAlignment="Center" />
+              </TextBox.InnerLeftContent>
+              <TextBox.KeyBindings>
+                <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" />
+              </TextBox.KeyBindings>
+            </TextBox>
+            <Button Grid.Column="1" Background="#18181D" Foreground="#F5F5F7" CornerRadius="10" MinHeight="44" Padding="16,0" FontSize="13"
+                    Content="検索" Command="{Binding SearchCommand}" />
+          </Grid>
+
+          <!-- Category tiles -->
+          <StackPanel Spacing="10">
+            <TextBlock Text="条件から探す" Classes="sectionTitle" />
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="10">
+              <Button Grid.Row="0" Grid.Column="0" CornerRadius="12" Height="78" Padding="14" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                      Command="{Binding ApplyQuickCategoryCommand}" CommandParameter="all">
+                <Button.Background>
+                  <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#BE185D" Offset="0" /><GradientStop Color="#831843" Offset="1" /></LinearGradientBrush>
+                </Button.Background>
+                <Grid RowDefinitions="*,Auto">
+                  <TextBlock Grid.Row="0" Text="すべての曲" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF" />
+                  <TextBlock Grid.Row="1" Text="ライブラリ全体を表示" FontSize="11" Foreground="#B0FFFFFF" />
+                </Grid>
+              </Button>
+              <Button Grid.Row="0" Grid.Column="1" CornerRadius="12" Height="78" Padding="14" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                      Command="{Binding ApplyQuickCategoryCommand}" CommandParameter="favourite">
+                <Button.Background>
+                  <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#1D4ED8" Offset="0" /><GradientStop Color="#1E3A8A" Offset="1" /></LinearGradientBrush>
+                </Button.Background>
+                <Grid RowDefinitions="*,Auto">
+                  <TextBlock Grid.Row="0" Text="お気に入り" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF" />
+                  <TextBlock Grid.Row="1" Text="いいねした楽曲" FontSize="11" Foreground="#B0FFFFFF" />
+                </Grid>
+              </Button>
+              <Button Grid.Row="1" Grid.Column="0" CornerRadius="12" Height="78" Padding="14" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                      Command="{Binding ApplyQuickCategoryCommand}" CommandParameter="short">
+                <Button.Background>
+                  <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#0F766E" Offset="0" /><GradientStop Color="#134E4A" Offset="1" /></LinearGradientBrush>
+                </Button.Background>
+                <Grid RowDefinitions="*,Auto">
+                  <TextBlock Grid.Row="0" Text="ショートサイズ" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF" />
+                  <TextBlock Grid.Row="1" Text="2分未満の楽曲" FontSize="11" Foreground="#B0FFFFFF" />
+                </Grid>
+              </Button>
+              <Button Grid.Row="1" Grid.Column="1" CornerRadius="12" Height="78" Padding="14" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                      Command="{Binding ApplyQuickCategoryCommand}" CommandParameter="highbpm">
+                <Button.Background>
+                  <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#B45309" Offset="0" /><GradientStop Color="#78350F" Offset="1" /></LinearGradientBrush>
+                </Button.Background>
+                <Grid RowDefinitions="*,Auto">
+                  <TextBlock Grid.Row="0" Text="ハイテンポ 180+" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF" />
+                  <TextBlock Grid.Row="1" Text="BPM 180 以上" FontSize="11" Foreground="#B0FFFFFF" />
+                </Grid>
+              </Button>
+            </Grid>
+          </StackPanel>
+
+          <!-- Search results -->
+          <StackPanel Spacing="10">
+            <TextBlock Text="検索結果・おすすめ" Classes="sectionTitle" />
+            <ItemsControl ItemsSource="{Binding SearchResults}" ItemTemplate="{StaticResource SearchTrackRowTemplate}" />
+            <TextBlock Text="条件に合う曲が見つかりませんでした。" FontSize="12" Classes="muted" IsVisible="{Binding !HasSearchResults}" Margin="0,8" />
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Tab 2: マイライブラリ -->
+      <ScrollViewer Grid.Row="0" IsVisible="{Binding IsLibraryTab}" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="20,24,20,16" Spacing="16">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="マイライブラリ" Classes="pageTitle" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Width="34" Height="34" CornerRadius="17" Background="#18181D" BorderThickness="0" Padding="0"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    Command="{Binding RefreshCurrentViewCommand}" ToolTip.Tip="ライブラリを更新" AutomationProperties.Name="ライブラリを更新">
+              <TextBlock Text="↻" FontSize="16" Foreground="#F5F5F7" />
+            </Button>
+          </Grid>
+
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="chip" Classes.active="{Binding IsLibraryFilterAll}" Content="すべて" Command="{Binding SetLibraryFilterCommand}" CommandParameter="0" />
+            <Button Classes="chip" Classes.active="{Binding IsLibraryFilterSaved}" Content="オフライン保存済み" Command="{Binding SetLibraryFilterCommand}" CommandParameter="1" />
+            <Button Classes="chip" Classes.active="{Binding IsLibraryFilterFavourite}" Content="お気に入り" Command="{Binding SetLibraryFilterCommand}" CommandParameter="2" />
+          </StackPanel>
+
+          <ItemsControl ItemsSource="{Binding LibraryTracks}" ItemTemplate="{StaticResource LibraryTrackRowTemplate}" />
+
+          <Border Background="#18181D" CornerRadius="14" Padding="20" IsVisible="{Binding !HasLibraryTracks}">
+            <StackPanel Spacing="8" HorizontalAlignment="Center">
+              <TextBlock Text="保存済みの曲はありません" FontSize="15" FontWeight="Bold" HorizontalAlignment="Center" />
+              <TextBlock Text="ホーム画面で曲の右にある保存アイコンを押すと、オフラインでも聴けるようになります。" FontSize="12" Classes="muted" TextWrapping="Wrap" TextAlignment="Center" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Tab 3: デバイスと接続 -->
+      <ScrollViewer Grid.Row="0" IsVisible="{Binding IsDeviceTab}" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="20,24,20,16" Spacing="18">
+          <TextBlock Text="デバイスと接続" Classes="pageTitle" />
+
+          <StackPanel Spacing="10">
+            <TextBlock Text="再生するデバイスを選択" FontSize="12" FontWeight="Bold" Classes="muted" />
+
+            <!-- Phone device card -->
+            <Button Classes="rowBtn" Command="{Binding SelectPhoneDeviceCommand}" Padding="0">
+              <Border CornerRadius="12" Padding="16,14" Background="#18281E" BorderBrush="#1ED760" BorderThickness="1" IsVisible="{Binding IsPhoneDeviceSelected}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                  <Ellipse Width="10" Height="10" Fill="#1ED760" VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock Text="このスマートフォン" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF" />
+                    <TextBlock Text="{Binding PhoneTitle}" FontSize="11" Foreground="#1ED760" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </Button>
+            <Button Classes="rowBtn" Command="{Binding SelectPhoneDeviceCommand}" Padding="0" IsVisible="{Binding IsPcPlaybackMode}">
+              <Border CornerRadius="12" Padding="16,14" Background="#18181D">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                  <Ellipse Width="10" Height="10" Fill="#8E8E98" VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock Text="このスマートフォン" FontSize="14" FontWeight="Bold" />
+                    <TextBlock Text="{Binding PhoneTitle}" FontSize="11" Classes="muted" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </Button>
+
+            <!-- PC device card -->
+            <Border CornerRadius="12" Padding="16,14" Background="#18181D" BorderBrush="#26262C" BorderThickness="1">
+              <StackPanel Spacing="12">
+                <Button Classes="rowBtn" Command="{Binding SelectPcDeviceCommand}" Padding="0">
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <Ellipse Width="10" Height="10" Fill="#1ED760" IsVisible="{Binding IsConnected}" VerticalAlignment="Center" />
+                    <Ellipse Width="10" Height="10" Fill="#8E8E98" IsVisible="{Binding !IsConnected}" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Spacing="2">
+                      <TextBlock Text="PC (Desktop)" FontSize="14" FontWeight="Bold" />
+                      <TextBlock Text="{Binding CurrentTitle}" FontSize="11" Classes="muted" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </Grid>
+                </Button>
+                <Grid ColumnDefinitions="*,1.4*,*" ColumnSpacing="8">
+                  <Button Grid.Column="0" Height="36" CornerRadius="8" Background="#23232B" Foreground="#F5F5F7" FontSize="12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                          Content="前へ" Command="{Binding PreviousCommand}" />
+                  <Button Grid.Column="1" Height="36" CornerRadius="8" Background="#FFFFFF" Foreground="#0C0C0F" FontSize="12" FontWeight="Bold" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                          Content="PCで再生/停止" Command="{Binding ToggleCommand}" />
+                  <Button Grid.Column="2" Height="36" CornerRadius="8" Background="#23232B" Foreground="#F5F5F7" FontSize="12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                          Content="次へ" Command="{Binding NextCommand}" />
+                </Grid>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- Server connection settings -->
+          <Border CornerRadius="14" Padding="16" Background="#18181D">
+            <StackPanel Spacing="10">
+              <TextBlock Text="PCサーバー接続設定" FontSize="14" FontWeight="Bold" />
+              <TextBox Classes="searchInput" Background="#0C0C0F" BorderBrush="#2C2C35" BorderThickness="1"
+                       Watermark="http://192.168.1.10:5150/" Text="{Binding ServerAddress}" AutomationProperties.Name="PCのサーバーURL" />
+              <Button Height="42" CornerRadius="10" Background="#1ED760" Foreground="#0C0C0F" FontSize="13" FontWeight="Bold"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                      Content="接続 / ライブラリを更新" Command="{Binding ConnectCommand}" />
+              <ProgressBar IsIndeterminate="True" IsVisible="{Binding ConnectCommand.IsRunning}" Height="2" Foreground="#1ED760" />
+              <TextBlock Text="{Binding Status}" FontSize="11" Classes="muted" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Mini Player -->
+      <Border Grid.Row="1" Margin="12,0,12,8" CornerRadius="14" Background="#222228" ClipToBounds="True">
+        <StackPanel Spacing="0">
+          <Grid ColumnDefinitions="*,Auto,Auto" Height="58" Margin="10,0,12,0">
+            <Button Classes="rowBtn" Grid.Column="0" Command="{Binding OpenNowPlayingCommand}" Padding="0">
+              <Grid ColumnDefinitions="40,*" ColumnSpacing="10">
+                <Border Width="40" Height="40" CornerRadius="8" Background="{Binding ActiveCoverBrush}" ClipToBounds="True">
+                  <Image Source="{Binding ActiveArtwork}" Stretch="UniformToFill" IsVisible="{Binding HasActiveArtwork}" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                  <TextBlock Text="{Binding ActiveTrackTitle}" FontSize="13" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding ActiveTrackArtist}" FontSize="11" Classes="muted" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Grid>
+            </Button>
+
+            <Button Grid.Column="1" Classes="iconBtn" Width="36" Height="36" Command="{Binding ToggleActivePlaybackCommand}" AutomationProperties.Name="再生または一時停止">
+              <Panel>
+                <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsCurrentlyPlaying}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                  <Border Width="3.5" Height="13" CornerRadius="1" Background="#FFFFFF" />
+                  <Border Width="3.5" Height="13" CornerRadius="1" Background="#FFFFFF" />
+                </StackPanel>
+                <Path Data="M0 0 L11 6.5 L0 13 Z" Fill="#FFFFFF" Width="11" Height="13" IsVisible="{Binding !IsCurrentlyPlaying}" />
+              </Panel>
+            </Button>
+
+            <Button Grid.Column="2" Classes="iconBtn" Width="36" Height="36" Command="{Binding NextActiveCommand}" AutomationProperties.Name="次の曲">
+              <StackPanel Orientation="Horizontal" Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Path Data="M0 0 L10 6 L0 12 Z" Fill="#F5F5F7" Width="10" Height="12" />
+                <Border Width="2" Height="12" CornerRadius="1" Background="#F5F5F7" />
+              </StackPanel>
+            </Button>
+          </Grid>
+
+          <ProgressBar Classes="miniProgress" Minimum="0" Maximum="1" Value="{Binding ProgressRatio, Mode=OneWay}" />
+        </StackPanel>
       </Border>
+
+      <!-- Bottom Navigation -->
+      <Grid Grid.Row="2" ColumnDefinitions="*,*,*,*" Height="64" Background="#0C0C0F" Margin="8,0,8,6">
+        <Button Grid.Column="0" Classes="navItem" Classes.active="{Binding IsHomeTab}" Command="{Binding SelectTabCommand}" CommandParameter="0">
+          <StackPanel Spacing="4" HorizontalAlignment="Center">
+            <Panel Width="20" Height="20">
+              <Path Data="M9 0 L0 8 L2.5 8 L2.5 16 L7 16 L7 10.5 L11 10.5 L11 16 L15.5 16 L15.5 8 L18 8 Z"
+                    Fill="#FFFFFF" Width="18" Height="16" IsVisible="{Binding IsHomeTab}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              <Path Data="M9 0 L0 8 L2.5 8 L2.5 16 L7 16 L7 10.5 L11 10.5 L11 16 L15.5 16 L15.5 8 L18 8 Z"
+                    Fill="#8E8E98" Width="18" Height="16" IsVisible="{Binding !IsHomeTab}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Panel>
+            <TextBlock Text="ホーム" FontSize="10" HorizontalAlignment="Center" IsVisible="{Binding !IsHomeTab}" Foreground="#8E8E98" />
+            <TextBlock Text="ホーム" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" IsVisible="{Binding IsHomeTab}" Foreground="#FFFFFF" />
+          </StackPanel>
+        </Button>
+
+        <Button Grid.Column="1" Classes="navItem" Classes.active="{Binding IsSearchTab}" Command="{Binding SelectTabCommand}" CommandParameter="1">
+          <StackPanel Spacing="4" HorizontalAlignment="Center">
+            <Panel Width="20" Height="20">
+              <Path Data="M7 1 C3.7 1 1 3.7 1 7 C1 10.3 3.7 13 7 13 C8.4 13 9.7 12.5 10.7 11.7 L14.5 15.5 L15.9 14.1 L12.1 10.3 C12.7 9.3 13 8.2 13 7 C13 3.7 10.3 1 7 1 Z M7 3 C9.2 3 11 4.8 11 7 C11 9.2 9.2 11 7 11 C4.8 11 3 9.2 3 7 C3 4.8 4.8 3 7 3 Z"
+                    Fill="#FFFFFF" Width="16" Height="16" IsVisible="{Binding IsSearchTab}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              <Path Data="M7 1 C3.7 1 1 3.7 1 7 C1 10.3 3.7 13 7 13 C8.4 13 9.7 12.5 10.7 11.7 L14.5 15.5 L15.9 14.1 L12.1 10.3 C12.7 9.3 13 8.2 13 7 C13 3.7 10.3 1 7 1 Z M7 3 C9.2 3 11 4.8 11 7 C11 9.2 9.2 11 7 11 C4.8 11 3 9.2 3 7 C3 4.8 4.8 3 7 3 Z"
+                    Fill="#8E8E98" Width="16" Height="16" IsVisible="{Binding !IsSearchTab}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Panel>
+            <TextBlock Text="検索" FontSize="10" HorizontalAlignment="Center" IsVisible="{Binding !IsSearchTab}" Foreground="#8E8E98" />
+            <TextBlock Text="検索" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" IsVisible="{Binding IsSearchTab}" Foreground="#FFFFFF" />
+          </StackPanel>
+        </Button>
+
+        <Button Grid.Column="2" Classes="navItem" Classes.active="{Binding IsLibraryTab}" Command="{Binding SelectTabCommand}" CommandParameter="2">
+          <StackPanel Spacing="4" HorizontalAlignment="Center">
+            <Panel Width="20" Height="20">
+              <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsLibraryTab}">
+                <Border Width="3" Height="15" CornerRadius="1" Background="#FFFFFF" />
+                <Border Width="3" Height="15" CornerRadius="1" Background="#FFFFFF" />
+                <Border Width="3" Height="12" CornerRadius="1" Background="#FFFFFF" VerticalAlignment="Bottom" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !IsLibraryTab}">
+                <Border Width="3" Height="15" CornerRadius="1" Background="#8E8E98" />
+                <Border Width="3" Height="15" CornerRadius="1" Background="#8E8E98" />
+                <Border Width="3" Height="12" CornerRadius="1" Background="#8E8E98" VerticalAlignment="Bottom" />
+              </StackPanel>
+            </Panel>
+            <TextBlock Text="ライブラリ" FontSize="10" HorizontalAlignment="Center" IsVisible="{Binding !IsLibraryTab}" Foreground="#8E8E98" />
+            <TextBlock Text="ライブラリ" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" IsVisible="{Binding IsLibraryTab}" Foreground="#FFFFFF" />
+          </StackPanel>
+        </Button>
+
+        <Button Grid.Column="3" Classes="navItem" Classes.active="{Binding IsDeviceTab}" Command="{Binding SelectTabCommand}" CommandParameter="3">
+          <StackPanel Spacing="4" HorizontalAlignment="Center">
+            <Panel Width="20" Height="20">
+              <StackPanel Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsDeviceTab}">
+                <Border Width="16" Height="11" CornerRadius="2" BorderBrush="#FFFFFF" BorderThickness="1.8" />
+                <Border Width="8" Height="2" CornerRadius="1" Background="#FFFFFF" HorizontalAlignment="Center" />
+              </StackPanel>
+              <StackPanel Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !IsDeviceTab}">
+                <Border Width="16" Height="11" CornerRadius="2" BorderBrush="#8E8E98" BorderThickness="1.8" />
+                <Border Width="8" Height="2" CornerRadius="1" Background="#8E8E98" HorizontalAlignment="Center" />
+              </StackPanel>
+            </Panel>
+            <TextBlock Text="デバイス" FontSize="10" HorizontalAlignment="Center" IsVisible="{Binding !IsDeviceTab}" Foreground="#8E8E98" />
+            <TextBlock Text="デバイス" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" IsVisible="{Binding IsDeviceTab}" Foreground="#FFFFFF" />
+          </StackPanel>
+        </Button>
+      </Grid>
     </Grid>
 
-    <TabControl Grid.Row="1" TabStripPlacement="Bottom" Background="Transparent" Padding="0">
-      <TabItem Header="ライブラリ">
-        <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="20,8,20,8">
-          <StackPanel Spacing="6" Margin="4,0,4,20">
-            <TextBlock Text="いつもの曲を、どこでも。" Classes="muted" />
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="ライブラリ" Classes="heading" />
-              <TextBlock Grid.Column="1" Text="{Binding Tracks.Count, StringFormat='{}{0} 曲表示'}" Classes="muted" VerticalAlignment="Center" />
-            </Grid>
-          </StackPanel>
-          <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,12">
-            <TextBox Text="{Binding SearchText}" Watermark="曲名・アーティストを検索" AutomationProperties.Name="楽曲を検索">
-              <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" /></TextBox.KeyBindings>
-            </TextBox>
-            <Button Grid.Column="1" Content="検索" Command="{Binding SearchCommand}" />
-          </Grid>
-          <Grid Grid.Row="2">
-            <ListBox ItemsSource="{Binding Tracks}" SelectedItem="{Binding SelectedTrack}" ItemTemplate="{StaticResource TrackTemplate}" />
-            <StackPanel IsVisible="{Binding !Tracks.Count}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" Margin="16">
-              <TextBlock Text="あなたの音楽は、PCから。" FontSize="18" TextAlignment="Center" />
-              <TextBlock Text="「接続」からPCにつなぐと、曲が表示されます。&#10;検索結果がない場合は検索語を変えてください。" Classes="muted" TextWrapping="Wrap" TextAlignment="Center" />
-            </StackPanel>
-          </Grid>
-          <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,12,0,0">
-            <Button Classes="primary" Content="▶  選択曲をスマホで再生" Command="{Binding PlayOnPhoneCommand}" HorizontalAlignment="Stretch" />
-            <Button Grid.Column="1" Content="↓ 保存" Command="{Binding DownloadSelectedCommand}" AutomationProperties.Name="選択曲をダウンロード" />
-          </Grid>
-        </Grid>
-      </TabItem>
-      <TabItem Header="保存済み">
-        <Grid RowDefinitions="Auto,*,Auto" Margin="20,8,20,8">
-          <StackPanel Margin="4,0,4,20" Spacing="6">
-            <TextBlock Text="接続なしでも、音楽と一緒に。" Classes="muted" />
-            <TextBlock Text="保存済み" Classes="heading" />
-            <TextBlock Text="{Binding DownloadedTracks.Count, StringFormat='アプリ内に {0} 曲保存'}" Classes="muted" />
-          </StackPanel>
-          <Grid Grid.Row="1">
-            <ListBox ItemsSource="{Binding DownloadedTracks}" SelectedItem="{Binding SelectedDownloadedTrack}" ItemTemplate="{StaticResource TrackTemplate}" />
-            <StackPanel IsVisible="{Binding !DownloadedTracks.Count}" VerticalAlignment="Center" Margin="16" Spacing="10">
-              <TextBlock Text="お気に入りの曲を持ち出そう。" FontSize="18" TextAlignment="Center" />
-              <TextBlock Text="ライブラリで曲を選んで「↓ 保存」。&#10;保存した曲はここから再生できます。" Classes="muted" TextAlignment="Center" TextWrapping="Wrap" />
-            </StackPanel>
-          </Grid>
-          <Button Grid.Row="2" Classes="primary" Content="▶  保存済みの選択曲を再生" Command="{Binding PlayDownloadedCommand}" HorizontalAlignment="Stretch" Margin="0,12,0,0" />
-        </Grid>
-      </TabItem>
-      <TabItem Header="PC操作">
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="24,8,24,24" Spacing="20">
-            <StackPanel Spacing="6"><TextBlock Text="手元から、PCの音楽をコントロール。" Classes="muted" /><TextBlock Text="PC リモコン" Classes="heading" /></StackPanel>
-            <Border CornerRadius="24" Padding="24" MinHeight="180">
-              <Border.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#472A4D" Offset="0" /><GradientStop Color="#242137" Offset="1" /></LinearGradientBrush></Border.Background>
-              <StackPanel Spacing="18" VerticalAlignment="Center">
-                <TextBlock Text="PLAYING ON PC" FontSize="10" LetterSpacing="2" Foreground="#E7AED5" />
-                <TextBlock Text="{Binding CurrentTitle}" FontSize="22" TextWrapping="Wrap" />
-                <TextBlock Text="接続先のPCから音声が流れます" Classes="muted" />
-              </StackPanel>
-            </Border>
-            <Grid ColumnDefinitions="*,2*,*" ColumnSpacing="8">
-              <Button Content="前へ" Command="{Binding PreviousCommand}" HorizontalAlignment="Stretch" />
-              <Button Grid.Column="1" Classes="primary" Content="再生 / 一時停止" Command="{Binding ToggleCommand}" HorizontalAlignment="Stretch" />
-              <Button Grid.Column="2" Content="次へ" Command="{Binding NextCommand}" HorizontalAlignment="Stretch" />
-            </Grid>
-            <Border Background="#211D2B" CornerRadius="18" Padding="18">
-              <StackPanel Spacing="12">
-                <TextBlock Text="ライブラリの選択曲" Classes="muted" />
-                <TextBlock Text="{Binding SelectedTrack.Title, TargetNullValue='ライブラリで曲を選択してください'}" TextWrapping="Wrap" />
-                <Button Content="選択曲をPCで再生" Command="{Binding PlaySelectedCommand}" HorizontalAlignment="Stretch" />
-              </StackPanel>
-            </Border>
-          </StackPanel>
-        </ScrollViewer>
-      </TabItem>
-      <TabItem Header="接続">
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="24,8,24,24" Spacing="20">
-            <StackPanel Spacing="6"><TextBlock Text="あなたのPCと、音楽をつなぐ。" Classes="muted" /><TextBlock Text="サーバーに接続" Classes="heading" /></StackPanel>
-            <Border Background="#211D2B" CornerRadius="20" Padding="20">
-              <StackPanel Spacing="14">
-                <TextBlock Text="PC のサーバーURL" />
-                <TextBox Watermark="http://192.168.1.10:5150/" Text="{Binding ServerAddress}" AutomationProperties.Name="PCのサーバーURL" />
-                <Button Classes="primary" Content="接続する" Command="{Binding ConnectCommand}" HorizontalAlignment="Stretch" />
-                <ProgressBar IsIndeterminate="True" IsVisible="{Binding ConnectCommand.IsRunning}" Height="3" />
-              </StackPanel>
-            </Border>
-            <StackPanel Spacing="14">
-              <TextBlock Text="接続の準備" FontSize="16" />
-              <TextBlock Text="01   スマホとPCを同じWi-Fiにつなぎます。" TextWrapping="Wrap" Classes="muted" />
-              <TextBlock Text="02   PCの Settings → Server / OBS でサーバーと Allow LAN を有効にします。" TextWrapping="Wrap" Classes="muted" />
-              <TextBlock Text="03   PCのLAN IPとポートを入力して接続します。" TextWrapping="Wrap" Classes="muted" />
-            </StackPanel>
-          </StackPanel>
-        </ScrollViewer>
-      </TabItem>
-    </TabControl>
+    <!-- ===== Fullscreen Now Playing Overlay ===== -->
+    <Border IsVisible="{Binding IsNowPlayingOpen}" Padding="24,24,24,28">
+      <Border.Background>
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,65%">
+          <GradientStop Color="#133336" Offset="0" />
+          <GradientStop Color="#0C0C0F" Offset="1" />
+        </LinearGradientBrush>
+      </Border.Background>
+      <Grid RowDefinitions="Auto,*,Auto,Auto,Auto,Auto" RowSpacing="18">
 
-    <Border Grid.Row="2" Margin="16,8,16,0" Background="#2D2334" CornerRadius="18" Padding="14,10">
-      <Grid ColumnDefinitions="32,*,Auto" ColumnSpacing="10">
-        <TextBlock Text="♪" Foreground="#F279AF" FontSize="28" VerticalAlignment="Center" />
-        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-          <TextBlock Text="このスマホで再生" FontSize="10" Foreground="#E3ACCD" />
-          <TextBlock Text="{Binding PhoneTitle}" FontSize="13" TextTrimming="CharacterEllipsis" />
+      <!-- Top bar -->
+      <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto">
+        <Button Classes="iconBtn" Width="36" Height="36" Command="{Binding CloseNowPlayingCommand}" AutomationProperties.Name="再生画面を閉じる">
+          <Path Data="M1 1 L8 8 L15 1" Stroke="#F5F5F7" StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round" Width="16" Height="9" />
+        </Button>
+        <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="2">
+          <TextBlock Text="再生中のソース" FontSize="10" Foreground="#D4D4DC" HorizontalAlignment="Center" />
+          <TextBlock Text="{Binding NowPlayingSourceText}" FontSize="12" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center" />
         </StackPanel>
-        <Button Grid.Column="2" Content="▶ / Ⅱ" Command="{Binding TogglePhoneCommand}" AutomationProperties.Name="スマホの再生を一時停止または再開" />
+        <Button Grid.Column="2" Classes="iconBtn" Width="36" Height="36" Command="{Binding SelectTabCommand}" CommandParameter="3" ToolTip.Tip="デバイス切替">
+          <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Ellipse Width="3.5" Height="3.5" Fill="#F5F5F7" />
+            <Ellipse Width="3.5" Height="3.5" Fill="#F5F5F7" />
+            <Ellipse Width="3.5" Height="3.5" Fill="#F5F5F7" />
+          </StackPanel>
+        </Button>
       </Grid>
-    </Border>
-    <TextBlock Grid.Row="3" Text="{Binding Status}" Classes="muted" FontSize="11" MaxHeight="48" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" Margin="24,10,24,14" />
-  </Grid>
-</UserControl>
 
+      <!-- Artwork -->
+      <Border Grid.Row="1" CornerRadius="16" Background="{Binding ActiveCoverBrush}" ClipToBounds="True"
+              MaxWidth="340" MaxHeight="340" HorizontalAlignment="Stretch" VerticalAlignment="Center">
+        <Grid MinHeight="280">
+          <Border Width="140" Height="140" CornerRadius="70" Background="#18FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasActiveArtwork}">
+            <Ellipse Width="48" Height="48" Fill="#900F172A" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <Image Source="{Binding ActiveArtwork}" Stretch="UniformToFill" IsVisible="{Binding HasActiveArtwork}" />
+        </Grid>
+      </Border>
+
+      <!-- Track info + favourite -->
+      <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <StackPanel Grid.Column="0" Spacing="4">
+          <TextBlock Text="{Binding ActiveTrackTitle}" FontSize="22" FontWeight="Bold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding ActiveTrackArtist}" FontSize="15" Foreground="#B4B4C0" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="iconBtn" Width="40" Height="40" Command="{Binding ToggleActiveFavouriteCommand}" AutomationProperties.Name="お気に入り切り替え">
+          <Panel>
+            <Path Data="M10 18 L8.6 16.7 C3.4 12 0 8.9 0 5.2 C0 2.2 2.4 0 5.4 0 C7.1 0 8.7 0.8 10 2.1 C11.3 0.8 12.9 0 14.6 0 C17.6 0 20 2.2 20 5.2 C20 8.9 16.6 12 11.4 16.7 Z"
+                  Fill="#1ED760" Width="21" Height="19" IsVisible="{Binding IsActiveFavourite}" />
+            <Path Data="M10 18 L8.6 16.7 C3.4 12 0 8.9 0 5.2 C0 2.2 2.4 0 5.4 0 C7.1 0 8.7 0.8 10 2.1 C11.3 0.8 12.9 0 14.6 0 C17.6 0 20 2.2 20 5.2 C20 8.9 16.6 12 11.4 16.7 Z"
+                  Stroke="#B4B4C0" StrokeThickness="1.8" Fill="Transparent" Width="21" Height="19" IsVisible="{Binding !IsActiveFavourite}" />
+          </Panel>
+        </Button>
+      </Grid>
+
+      <!-- Seek bar -->
+      <StackPanel Grid.Row="3" Spacing="2">
+        <Slider x:Name="SeekSlider" Classes="seekSlider" Minimum="0" Maximum="1" Value="{Binding ProgressRatio, Mode=OneWay}" AutomationProperties.Name="再生位置" />
+        <Grid ColumnDefinitions="*,*">
+          <TextBlock Grid.Column="0" Text="{Binding CurrentTimeText}" FontSize="11" Foreground="#B4B4C0" />
+          <TextBlock Grid.Column="1" Text="{Binding TotalTimeText}" FontSize="11" Foreground="#B4B4C0" HorizontalAlignment="Right" />
+        </Grid>
+      </StackPanel>
+
+      <!-- Transport controls -->
+      <Grid Grid.Row="4" ColumnDefinitions="Auto,*,Auto,*,Auto" VerticalAlignment="Center">
+        <Button Grid.Column="0" Classes="iconBtn" Padding="8,6" Command="{Binding ToggleShuffleCommand}">
+          <Panel>
+            <TextBlock Text="シャッフル" FontSize="12" FontWeight="Bold" Foreground="#1ED760" IsVisible="{Binding IsShuffleEnabled}" />
+            <TextBlock Text="シャッフル" FontSize="12" Foreground="#9A9AA6" IsVisible="{Binding !IsShuffleEnabled}" />
+          </Panel>
+        </Button>
+
+        <Button Grid.Column="1" Classes="iconBtn" Width="44" Height="44" HorizontalAlignment="Center" Command="{Binding PreviousActiveCommand}" AutomationProperties.Name="前の曲">
+          <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Border Width="3" Height="18" CornerRadius="1" Background="#FFFFFF" />
+            <Path Data="M15 0 L0 9 L15 18 Z" Fill="#FFFFFF" Width="15" Height="18" />
+          </StackPanel>
+        </Button>
+
+        <Button Grid.Column="2" Width="66" Height="66" CornerRadius="33" Background="#FFFFFF" BorderThickness="0"
+                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                Command="{Binding ToggleActivePlaybackCommand}" AutomationProperties.Name="再生または一時停止">
+          <Panel>
+            <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsCurrentlyPlaying}" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <Border Width="6" Height="22" CornerRadius="2" Background="#0C0C0F" />
+              <Border Width="6" Height="22" CornerRadius="2" Background="#0C0C0F" />
+            </StackPanel>
+            <Path Data="M0 0 L18 11 L0 22 Z" Fill="#0C0C0F" Width="18" Height="22" Margin="3,0,0,0" IsVisible="{Binding !IsCurrentlyPlaying}" />
+          </Panel>
+        </Button>
+
+        <Button Grid.Column="3" Classes="iconBtn" Width="44" Height="44" HorizontalAlignment="Center" Command="{Binding NextActiveCommand}" AutomationProperties.Name="次の曲">
+          <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Path Data="M0 0 L15 9 L0 18 Z" Fill="#FFFFFF" Width="15" Height="18" />
+            <Border Width="3" Height="18" CornerRadius="1" Background="#FFFFFF" />
+          </StackPanel>
+        </Button>
+
+        <Button Grid.Column="4" Classes="iconBtn" Padding="8,6" Command="{Binding ToggleRepeatCommand}">
+          <Panel>
+            <TextBlock Text="リピート" FontSize="12" FontWeight="Bold" Foreground="#1ED760" IsVisible="{Binding IsRepeatEnabled}" />
+            <TextBlock Text="リピート" FontSize="12" Foreground="#9A9AA6" IsVisible="{Binding !IsRepeatEnabled}" />
+          </Panel>
+        </Button>
+      </Grid>
+
+      <!-- Bottom utility row -->
+      <Grid Grid.Row="5" ColumnDefinitions="*,Auto">
+        <Button Grid.Column="0" HorizontalAlignment="Left" Background="#1F1F26" CornerRadius="99" Padding="12,6" BorderThickness="0"
+                Command="{Binding SelectTabCommand}" CommandParameter="3">
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Ellipse Width="7" Height="7" Fill="#1ED760" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding DeviceStatusText}" FontSize="11" Foreground="#F5F5F7" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+          <TextBlock Text="✓ 保存済み" FontSize="12" Foreground="#1ED760" IsVisible="{Binding IsActiveDownloaded}" VerticalAlignment="Center" />
+          <Button Classes="iconBtn" Padding="6,4" IsVisible="{Binding !IsActiveDownloaded}" Command="{Binding DownloadActiveTrackCommand}">
+            <TextBlock Text="↓ 保存" FontSize="12" Foreground="#D4D4DC" />
+          </Button>
+          <Button Classes="iconBtn" Padding="6,4" Command="{Binding SelectTabCommand}" CommandParameter="2">
+            <TextBlock Text="ライブラリ" FontSize="12" Foreground="#D4D4DC" />
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Grid>
+    </Border>
+  </Panel>
+</UserControl>

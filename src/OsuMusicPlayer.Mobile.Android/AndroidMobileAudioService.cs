@@ -91,6 +91,55 @@ internal sealed class AndroidMobileAudioService : IMobileAudioService
         }
     }
 
+    public async Task SeekAsync(double seconds, CancellationToken cancellationToken = default)
+    {
+        await playbackGate.WaitAsync(cancellationToken);
+        try
+        {
+            ObjectDisposedException.ThrowIf(disposed, this);
+            if (player is null || !double.IsFinite(seconds))
+            {
+                return;
+            }
+
+            var targetMs = (int)Math.Clamp(Math.Round(seconds * 1000.0), 0, int.MaxValue);
+            player.SeekTo(targetMs);
+        }
+        finally
+        {
+            playbackGate.Release();
+        }
+    }
+
+    public async Task<MobilePlaybackStatus> GetPlaybackStatusAsync(CancellationToken cancellationToken = default)
+    {
+        await playbackGate.WaitAsync(cancellationToken);
+        try
+        {
+            ObjectDisposedException.ThrowIf(disposed, this);
+            if (player is null)
+            {
+                return new MobilePlaybackStatus(false, 0, 0);
+            }
+
+            try
+            {
+                var isPlaying = player.IsPlaying;
+                var position = Math.Max(0, player.CurrentPosition / 1000.0);
+                var duration = Math.Max(0, player.Duration / 1000.0);
+                return new MobilePlaybackStatus(isPlaying, position, duration);
+            }
+            catch (Java.Lang.IllegalStateException)
+            {
+                return new MobilePlaybackStatus(false, 0, 0);
+            }
+        }
+        finally
+        {
+            playbackGate.Release();
+        }
+    }
+
     public async Task DownloadAsync(MobileTrack track, Uri audioUri, CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
