@@ -54,6 +54,26 @@ public sealed class MobileServerClient
 
     public Task ToggleFavouriteAsync(Guid id, CancellationToken cancellationToken = default) => PostAsync($"api/favourite/{id:D}", cancellationToken);
 
+    public Task SetFavouriteAsync(Guid id, bool isFavourite, CancellationToken cancellationToken = default) =>
+        PutAsync($"api/favourite/{id:D}?value={(isFavourite ? "true" : "false")}", cancellationToken);
+
+    public async Task<MobileFavouriteSnapshot> GetFavouritesAsync(bool idsOnly = false, CancellationToken cancellationToken = default)
+    {
+        var path = idsOnly ? "api/favourites?idsOnly=true" : "api/favourites";
+        return await httpClient.GetFromJsonAsync(path, MobileJsonContext.Default.MobileFavouriteSnapshot, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidDataException("The server returned an empty favourite snapshot.");
+    }
+
+    public async Task<MobileFavouriteSnapshot> SyncFavouritesAsync(IReadOnlyList<MobileFavouriteChange> changes, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(changes);
+        using var content = JsonContent.Create(new MobileFavouriteSyncRequest(changes), MobileJsonContext.Default.MobileFavouriteSyncRequest);
+        using var response = await httpClient.PostAsync("api/favourites/sync", content, cancellationToken).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync(MobileJsonContext.Default.MobileFavouriteSnapshot, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidDataException("The server returned an empty favourite snapshot.");
+    }
+
     public Task SeekAsync(double seconds, CancellationToken cancellationToken = default)
     {
         if (!double.IsFinite(seconds) || seconds < 0)
@@ -81,6 +101,12 @@ public sealed class MobileServerClient
     private async Task PostAsync(string path, CancellationToken cancellationToken)
     {
         using var response = await httpClient.PostAsync(path, null, cancellationToken).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+    }
+
+    private async Task PutAsync(string path, CancellationToken cancellationToken)
+    {
+        using var response = await httpClient.PutAsync(path, null, cancellationToken).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
     }
 }

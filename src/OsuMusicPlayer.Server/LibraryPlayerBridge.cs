@@ -12,6 +12,7 @@ public sealed class LibraryPlayerBridge : IPlayerBridge
     private readonly IReadOnlyList<ServerTrack> tracks;
     private readonly Dictionary<Guid, ServerTrack> byId;
     private readonly HashSet<Guid> favourites = [];
+    private readonly object favouritesSync = new();
 
     public LibraryPlayerBridge(IEnumerable<UnifiedBeatmapSet> sets)
     {
@@ -22,11 +23,21 @@ public sealed class LibraryPlayerBridge : IPlayerBridge
 
     public int TrackCount => tracks.Count;
 
-    public Task<IReadOnlyList<ServerTrack>> GetTracksAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<ServerTrack>>(tracks.Select(withFavourite).ToArray());
+    public Task<IReadOnlyList<ServerTrack>> GetTracksAsync(CancellationToken cancellationToken)
+    {
+        lock (favouritesSync)
+        {
+            return Task.FromResult<IReadOnlyList<ServerTrack>>(tracks.Select(withFavourite).ToArray());
+        }
+    }
 
-    public Task<ServerTrack?> GetTrackAsync(Guid id, CancellationToken cancellationToken) =>
-        Task.FromResult(byId.TryGetValue(id, out var track) ? withFavourite(track) : null);
+    public Task<ServerTrack?> GetTrackAsync(Guid id, CancellationToken cancellationToken)
+    {
+        lock (favouritesSync)
+        {
+            return Task.FromResult(byId.TryGetValue(id, out var track) ? withFavourite(track) : null);
+        }
+    }
 
     public Task<PlayerState> GetStateAsync(CancellationToken cancellationToken) =>
         Task.FromResult(new PlayerState(null, false, 0, 0, 1, "None", false, "Off", []));
@@ -56,13 +67,51 @@ public sealed class LibraryPlayerBridge : IPlayerBridge
             return Task.FromResult(false);
         }
 
-        if (!favourites.Remove(id))
+        lock (favouritesSync)
         {
-            favourites.Add(id);
+            if (!favourites.Remove(id))
+            {
+                favourites.Add(id);
+            }
         }
 
         return Task.FromResult(true);
     }
+
+    public Task<bool> SetFavouriteAsync(Guid id, bool isFavourite, CancellationToken cancellationToken)
+    {
+        if (!byId.ContainsKey(id))
+        {
+            return Task.FromResult(false);
+        }
+
+        lock (favouritesSync)
+        {
+            setFavouriteLocked(id, isFavourite);
+        }
+
+        return Task.FromResult(true);
+    }
+
+    public Task<int> SyncFavouritesAsync(IReadOnlyList<FavouriteChange> changes, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(changes);
+        var updated = 0;
+        lock (favouritesSync)
+        {
+            foreach (var change in changes)
+            {
+                if (byId.ContainsKey(change.Id) && setFavouriteLocked(change.Id, change.IsFavourite))
+                {
+                    updated++;
+                }
+            }
+        }
+
+        return Task.FromResult(updated);
+    }
+
+    private bool setFavouriteLocked(Guid id, bool isFavourite) => isFavourite ? favourites.Add(id) : favourites.Remove(id);
 
     private ServerTrack withFavourite(ServerTrack track) => favourites.Contains(track.Id) ? track with { IsFavourite = true } : track;
 

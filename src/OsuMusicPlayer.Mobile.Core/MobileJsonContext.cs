@@ -6,4 +6,8 @@ namespace OsuMusicPlayer.Mobile.Core;
 [JsonSerializable(typeof(MobileTrackPage))]
 [JsonSerializable(typeof(MobilePlayerState))]
 [JsonSerializable(typeof(MobileTrack))]
+[JsonSerializable(typeof(MobileFavouriteChange))]
+[JsonSerializable(typeof(MobileFavouriteSyncRequest))]
+[JsonSerializable(typeof(MobileFavouriteSnapshot))]
+[JsonSerializable(typeof(MobileFavouriteStoreState))]
 public partial class MobileJsonContext : JsonSerializerContext;

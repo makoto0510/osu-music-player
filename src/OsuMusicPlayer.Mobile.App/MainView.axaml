@@ -141,8 +141,20 @@
           </Grid>
         </Button>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="4">
+          <Button Classes="iconBtn" Width="34" Height="34"
+                  Command="{Binding $parent[UserControl].((local:MobileViewModel)DataContext).ToggleTrackFavouriteCommand}"
+                  CommandParameter="{Binding}"
+                  AutomationProperties.Name="お気に入り切り替え"
+                  ToolTip.Tip="お気に入り切り替え">
+            <Panel>
+              <Path Data="M10 18 L8.6 16.7 C3.4 12 0 8.9 0 5.2 C0 2.2 2.4 0 5.4 0 C7.1 0 8.7 0.8 10 2.1 C11.3 0.8 12.9 0 14.6 0 C17.6 0 20 2.2 20 5.2 C20 8.9 16.6 12 11.4 16.7 Z"
+                    Fill="#1ED760" Stretch="Uniform" Width="16" Height="15" IsVisible="{Binding IsFavourite}" />
+              <Path Data="M10 18 L8.6 16.7 C3.4 12 0 8.9 0 5.2 C0 2.2 2.4 0 5.4 0 C7.1 0 8.7 0.8 10 2.1 C11.3 0.8 12.9 0 14.6 0 C17.6 0 20 2.2 20 5.2 C20 8.9 16.6 12 11.4 16.7 Z"
+                    Stroke="#9A9AA6" StrokeThickness="1.8" Fill="Transparent" Stretch="Uniform" Width="16" Height="15" IsVisible="{Binding !IsFavourite}" />
+            </Panel>
+          </Button>
           <Border Width="18" Height="18" CornerRadius="9" Background="#1ED760" IsVisible="{Binding IsDownloaded}" VerticalAlignment="Center" Margin="0,0,4,0">
-            <TextBlock Text="✓" FontSize="10" FontWeight="Bold" Foreground="#0C0C0F" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <Path Data="M1.5 5.5 L4.5 8.5 L10 2" Stroke="#0C0C0F" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" Width="11" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
           <Button Classes="iconBtn" Width="34" Height="34"
                   IsVisible="{Binding !IsDownloaded}"
@@ -157,41 +169,71 @@
     </DataTemplate>
 
     <DataTemplate x:Key="SearchTrackRowTemplate" x:DataType="local:MobileTrackViewModel">
-      <Button Classes="rowBtn" Margin="0,2"
-              Command="{Binding $parent[UserControl].((local:MobileViewModel)DataContext).PlayTrackCommand}"
-              CommandParameter="{Binding}">
-        <Grid ColumnDefinitions="50,*" ColumnSpacing="12">
-          <Border Width="50" Height="50" CornerRadius="8" Background="{Binding CoverBrush}" ClipToBounds="True">
-            <Image Source="{Binding Artwork}" Stretch="UniformToFill" IsVisible="{Binding HasArtwork}" />
-          </Border>
-          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
-            <TextBlock Text="{Binding Title}" FontSize="14" TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsPlaying}" />
-            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Bold" Foreground="#1ED760" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsPlaying}" />
-            <TextBlock Text="{Binding BpmSubtitleText}" FontSize="12" Classes="muted" TextTrimming="CharacterEllipsis" />
-          </StackPanel>
-        </Grid>
-      </Button>
+      <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+        <Button Classes="rowBtn" Grid.Column="0"
+                Command="{Binding $parent[UserControl].((local:MobileViewModel)DataContext).PlayTrackCommand}"
+                CommandParameter="{Binding}">
+          <Grid ColumnDefinitions="50,*" ColumnSpacing="12">
+            <Border Width="50" Height="50" CornerRadius="8" Background="{Binding CoverBrush}" ClipToBounds="True">
+              <Image Source="{Binding Artwork}" Stretch="UniformToFill" IsVisible="{Binding HasArtwork}" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+              <TextBlock Text="{Binding Title}" FontSize="14" TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsPlaying}" />
+              <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Bold" Foreground="#1ED760" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsPlaying}" />
+              <TextBlock Text="{Binding BpmSubtitleText}" FontSize="12" Classes="muted" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </Grid>
+        </Button>
+        <Button Grid.Column="1" Classes="iconBtn" Width="34" Height="34" VerticalAlignment="Center"
+                Command="{Binding $parent[UserControl].((local:MobileViewModel)DataContext).ToggleTrackFavouriteCommand}"
+                CommandParameter="{Binding}"
+                AutomationProperties.Name="お気に入り切り替え"
+                ToolTip.Tip="お気に入り切り替え">
+          <Panel>
+            <Path Data="M10 18 L8.6 16.7 C3.4 12 0 8.9 0 5.2 C0 2.2 2.4 0 5.4 0 C7.1 0 8.7 0.8 10 2.1 C11.3 0.8 12.9 0 14.6 0 C17.6 0 20 2.2 20 5.2 C20 8.9 16.6 12 11.4 16.7 Z"
+                  Fill="#1ED760" Stretch="Uniform" Width="16" Height="15" IsVisible="{Binding IsFavourite}" />
+            <Path Data="M10 18 L8.6 16.7 C3.4 12 0 8.9 0 5.2 C0 2.2 2.4 0 5.4 0 C7.1 0 8.7 0.8 10 2.1 C11.3 0.8 12.9 0 14.6 0 C17.6 0 20 2.2 20 5.2 C20 8.9 16.6 12 11.4 16.7 Z"
+                  Stroke="#9A9AA6" StrokeThickness="1.8" Fill="Transparent" Stretch="Uniform" Width="16" Height="15" IsVisible="{Binding !IsFavourite}" />
+          </Panel>
+        </Button>
+      </Grid>
     </DataTemplate>
 
     <DataTemplate x:Key="LibraryTrackRowTemplate" x:DataType="local:MobileTrackViewModel">
-      <Button Classes="rowBtn" Margin="0,3"
-              Command="{Binding $parent[UserControl].((local:MobileViewModel)DataContext).PlayTrackCommand}"
-              CommandParameter="{Binding}">
-        <Grid ColumnDefinitions="54,*,Auto" ColumnSpacing="12">
-          <Border Width="54" Height="54" CornerRadius="8" Background="{Binding CoverBrush}" ClipToBounds="True">
-            <Image Source="{Binding Artwork}" Stretch="UniformToFill" IsVisible="{Binding HasArtwork}" />
+      <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+        <Button Classes="rowBtn" Grid.Column="0"
+                Command="{Binding $parent[UserControl].((local:MobileViewModel)DataContext).PlayTrackCommand}"
+                CommandParameter="{Binding}">
+          <Grid ColumnDefinitions="54,*" ColumnSpacing="12">
+            <Border Width="54" Height="54" CornerRadius="8" Background="{Binding CoverBrush}" ClipToBounds="True">
+              <Image Source="{Binding Artwork}" Stretch="UniformToFill" IsVisible="{Binding HasArtwork}" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+              <TextBlock Text="{Binding Title}" FontSize="14" TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsPlaying}" />
+              <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Bold" Foreground="#1ED760" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsPlaying}" />
+              <TextBlock Text="{Binding SavedSubtitleText}" FontSize="12" Classes="muted" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsDownloaded}" />
+              <TextBlock Text="{Binding SubtitleText}" FontSize="12" Classes="muted" TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsDownloaded}" />
+            </StackPanel>
+          </Grid>
+        </Button>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="4">
+          <Button Classes="iconBtn" Width="34" Height="34"
+                  Command="{Binding $parent[UserControl].((local:MobileViewModel)DataContext).ToggleTrackFavouriteCommand}"
+                  CommandParameter="{Binding}"
+                  AutomationProperties.Name="お気に入り切り替え"
+                  ToolTip.Tip="お気に入り切り替え">
+            <Panel>
+              <Path Data="M10 18 L8.6 16.7 C3.4 12 0 8.9 0 5.2 C0 2.2 2.4 0 5.4 0 C7.1 0 8.7 0.8 10 2.1 C11.3 0.8 12.9 0 14.6 0 C17.6 0 20 2.2 20 5.2 C20 8.9 16.6 12 11.4 16.7 Z"
+                    Fill="#1ED760" Stretch="Uniform" Width="16" Height="15" IsVisible="{Binding IsFavourite}" />
+              <Path Data="M10 18 L8.6 16.7 C3.4 12 0 8.9 0 5.2 C0 2.2 2.4 0 5.4 0 C7.1 0 8.7 0.8 10 2.1 C11.3 0.8 12.9 0 14.6 0 C17.6 0 20 2.2 20 5.2 C20 8.9 16.6 12 11.4 16.7 Z"
+                    Stroke="#9A9AA6" StrokeThickness="1.8" Fill="Transparent" Stretch="Uniform" Width="16" Height="15" IsVisible="{Binding !IsFavourite}" />
+            </Panel>
+          </Button>
+          <Border Width="18" Height="18" CornerRadius="9" Background="#1ED760" IsVisible="{Binding IsDownloaded}" VerticalAlignment="Center" Margin="0,0,4,0">
+            <Path Data="M1.5 5.5 L4.5 8.5 L10 2" Stroke="#0C0C0F" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" Width="11" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
-          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
-            <TextBlock Text="{Binding Title}" FontSize="14" TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsPlaying}" />
-            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Bold" Foreground="#1ED760" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsPlaying}" />
-            <TextBlock Text="{Binding SavedSubtitleText}" FontSize="12" Classes="muted" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsDownloaded}" />
-            <TextBlock Text="{Binding SubtitleText}" FontSize="12" Classes="muted" TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsDownloaded}" />
-          </StackPanel>
-          <Border Grid.Column="2" Width="18" Height="18" CornerRadius="9" Background="#1ED760" IsVisible="{Binding IsDownloaded}" VerticalAlignment="Center">
-            <TextBlock Text="✓" FontSize="10" FontWeight="Bold" Foreground="#0C0C0F" HorizontalAlignment="Center" VerticalAlignment="Center" />
-          </Border>
-        </Grid>
-      </Button>
+        </StackPanel>
+      </Grid>
     </DataTemplate>
   </UserControl.Resources>
 
@@ -339,7 +381,7 @@
             <Button Grid.Column="1" Width="34" Height="34" CornerRadius="17" Background="#18181D" BorderThickness="0" Padding="0"
                     HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                     Command="{Binding RefreshCurrentViewCommand}" ToolTip.Tip="ライブラリを更新" AutomationProperties.Name="ライブラリを更新">
-              <TextBlock Text="↻" FontSize="16" Foreground="#F5F5F7" />
+              <Path Data="M13 8 A5 5 0 1 1 11.5 4.3 M13 1.5 L13 4.8 L9.7 4.8" Stroke="#F5F5F7" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" Width="15" Height="15" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Button>
           </Grid>
 
@@ -655,9 +697,15 @@
         </Button>
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-          <TextBlock Text="✓ 保存済み" FontSize="12" Foreground="#1ED760" IsVisible="{Binding IsActiveDownloaded}" VerticalAlignment="Center" />
+          <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding IsActiveDownloaded}" VerticalAlignment="Center">
+            <Path Data="M1.5 5.5 L4.5 8.5 L10 2" Stroke="#1ED760" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" Width="11" Height="10" VerticalAlignment="Center" />
+            <TextBlock Text="保存済み" FontSize="12" Foreground="#1ED760" VerticalAlignment="Center" />
+          </StackPanel>
           <Button Classes="iconBtn" Padding="6,4" IsVisible="{Binding !IsActiveDownloaded}" Command="{Binding DownloadActiveTrackCommand}">
-            <TextBlock Text="↓ 保存" FontSize="12" Foreground="#D4D4DC" />
+            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+              <Path Data="M6 1 L6 9 M2 6 L6 10 L10 6 M1 12 L11 12" Stroke="#D4D4DC" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" Width="12" Height="13" VerticalAlignment="Center" />
+              <TextBlock Text="保存" FontSize="12" Foreground="#D4D4DC" VerticalAlignment="Center" />
+            </StackPanel>
           </Button>
           <Button Classes="iconBtn" Padding="6,4" Command="{Binding SelectTabCommand}" CommandParameter="2">
             <TextBlock Text="ライブラリ" FontSize="12" Foreground="#D4D4DC" />

@@ -21,13 +21,22 @@ public sealed partial class MobileViewModel : ObservableObject, IDisposable
         ]
     };
 
+    private const int FavouritePollIntervalTicks = 6;
+
     private readonly IMobileAudioService? audioService;
+    private readonly IMobileFavouriteStore? favouriteStore;
     private readonly HashSet<Guid> downloadedIds = [];
-    private readonly HashSet<Guid> localFavouriteIds = [];
+    private readonly HashSet<Guid> favouriteIds = [];
+    private readonly Dictionary<Guid, bool> pendingFavouriteChanges = [];
+    private readonly Dictionary<Guid, MobileTrack> serverFavouriteTracks = [];
     private readonly Dictionary<Guid, Bitmap> artworkCache = [];
+    private readonly Task initializationTask;
     private HttpClient? httpClient;
     private MobileServerClient? server;
+    private bool hasSyncedFavourites;
+    private bool isSyncingFavourites;
     private bool isRefreshingProgress;
+    private int favouritePollTickCount;
     private bool disposed;
 
     public ObservableCollection<MobileTrack> Tracks { get; } = [];
@@ -37,10 +46,11 @@ public sealed partial class MobileViewModel : ObservableObject, IDisposable
     public ObservableCollection<MobileTrackViewModel> SearchResults { get; } = [];
     public ObservableCollection<MobileTrackViewModel> LibraryTracks { get; } = [];
 
-    public MobileViewModel(IMobileAudioService? audioService = null)
+    public MobileViewModel(IMobileAudioService? audioService = null, IMobileFavouriteStore? favouriteStore = null)
     {
         this.audioService = audioService;
-        _ = LoadDownloadsAsync();
+        this.favouriteStore = favouriteStore;
+        initializationTask = InitializeLocalStateAsync();
     }
 
     [ObservableProperty]
@@ -242,16 +252,20 @@ public sealed partial class MobileViewModel : ObservableObject, IDisposable
             return;
         }
 
+        await initializationTask.ConfigureAwait(true);
+
         var nextHttpClient = new HttpClient { BaseAddress = address, Timeout = TimeSpan.FromSeconds(10) };
         var nextServer = new MobileServerClient(nextHttpClient);
         try
         {
             var page = await nextServer.GetTracksAsync().ConfigureAwait(true);
+            await SyncFavouritesWithServerAsync(nextServer, forceFullFetch: true).ConfigureAwait(true);
             var state = await nextServer.GetStateAsync().ConfigureAwait(true);
             httpClient?.Dispose();
             httpClient = nextHttpClient;
             server = nextServer;
             IsConnected = true;
+            favouritePollTickCount = 0;
             TotalTrackCount = page.Total;
             ReplaceTracks(page.Items);
             ApplyServerState(state);
@@ -282,7 +296,11 @@ public sealed partial class MobileViewModel : ObservableObject, IDisposable
         try
         {
             var page = await server.GetTracksAsync(SearchText).ConfigureAwait(true);
-            ReplaceTracks(page.Items);
+            if (string.IsNullOrWhiteSpace(SearchText))
+            {
+                ReplaceTracks(page.Items);
+            }
+
             ReplaceSearchResults(page.Items);
             Status = $"検索結果: {page.Total} 曲（先頭 {page.Items.Count} 曲を表示）";
         }
@@ -295,6 +313,12 @@ public sealed partial class MobileViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task ApplyQuickCategoryAsync(string? categoryKey)
     {
+        if (categoryKey == "favourite")
+        {
+            ReplaceSearchResults(GetFavouriteSourceTracks().ToArray());
+            return;
+        }
+
         var source = Tracks.Count > 0 ? Tracks : DownloadedTracks;
         if (server is not null && Tracks.Count == 0)
         {
@@ -307,7 +331,6 @@ public sealed partial class MobileViewModel : ObservableObject, IDisposable
             "highbpm" => source.Where(static t => t.Bpm >= 180),
             "short" => source.Where(static t => t.LengthSeconds is > 0 and < 120),
             "long" => source.Where(static t => t.LengthSeconds >= 240),
-            "favourite" => source.Where(IsTrackFavourite),
             _ => source
         };
 
@@ -533,46 +556,31 @@ public sealed partial class MobileViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private async Task ToggleActiveFavouriteAsync()
-    {
-        if (ActivePlayingTrack is not { } active)
-        {
-            return;
-        }
+    private Task ToggleActiveFavouriteAsync() => ActivePlayingTrack is { } active
+        ? ToggleFavouriteCoreAsync(active.Track)
+        : Task.CompletedTask;
 
-        var nextValue = !active.IsFavourite;
-        if (nextValue)
-        {
-            localFavouriteIds.Add(active.Id);
-        }
-        else
-        {
-            localFavouriteIds.Remove(active.Id);
-        }
-
-        active.IsFavourite = nextValue;
-        OnPropertyChanged(nameof(IsActiveFavourite));
-        SyncTrackStates();
-
-        if (server is not null)
-        {
-            try
-            {
-                await server.ToggleFavouriteAsync(active.Id).ConfigureAwait(true);
-            }
-            catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
-            {
-                Status = $"お気に入り同期に失敗: {exception.Message}";
-            }
-        }
-    }
+    [RelayCommand]
+    private Task ToggleTrackFavouriteAsync(MobileTrackViewModel? item) => item is not null
+        ? ToggleFavouriteCoreAsync(item.Track)
+        : Task.CompletedTask;
 
     [RelayCommand]
     private async Task RefreshCurrentViewAsync()
     {
+        await initializationTask.ConfigureAwait(true);
         await LoadDownloadsAsync().ConfigureAwait(true);
         if (server is not null)
         {
+            try
+            {
+                await SyncFavouritesWithServerAsync(server, forceFullFetch: true).ConfigureAwait(true);
+            }
+            catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidDataException or JsonException)
+            {
+                Status = $"お気に入り同期に失敗しました: {exception.Message}";
+            }
+
             await SearchAsync().ConfigureAwait(true);
         }
     }
@@ -637,16 +645,25 @@ public sealed partial class MobileViewModel : ObservableObject, IDisposable
         isRefreshingProgress = true;
         try
         {
-            if (IsPcPlaybackMode)
+            if (server is not null)
             {
-                if (server is null)
+                if (IsPcPlaybackMode)
+                {
+                    var state = await server.GetStateAsync().ConfigureAwait(true);
+                    ApplyServerState(state);
+                }
+
+                favouritePollTickCount++;
+                if (favouritePollTickCount >= FavouritePollIntervalTicks)
+                {
+                    favouritePollTickCount = 0;
+                    await SyncFavouritesWithServerAsync(server, forceFullFetch: false).ConfigureAwait(true);
+                }
+
+                if (IsPcPlaybackMode)
                 {
                     return;
                 }
-
-                var state = await server.GetStateAsync().ConfigureAwait(true);
-                ApplyServerState(state);
-                return;
             }
 
             if (audioService is null || ActivePlayingTrack is null)
@@ -725,7 +742,8 @@ public sealed partial class MobileViewModel : ObservableObject, IDisposable
         try
         {
             Status = $"ダウンロード中: {track.Artist} — {track.Title}";
-            await audioService.DownloadAsync(track, server.GetAudioUri(track.Id)).ConfigureAwait(true);
+            var trackToSave = track with { IsFavourite = IsTrackFavourite(track) };
+            await audioService.DownloadAsync(trackToSave, server.GetAudioUri(track.Id)).ConfigureAwait(true);
             await LoadDownloadsAsync().ConfigureAwait(true);
             Status = $"アプリ内に保存しました: {track.Artist} — {track.Title}";
         }
@@ -797,6 +815,23 @@ public sealed partial class MobileViewModel : ObservableObject, IDisposable
             if (ActivePlayingTrack?.Id != pcTrack.Id)
             {
                 SetActivePlayingTrack(pcTrack, state.IsPlaying);
+            }
+            else if (!pendingFavouriteChanges.ContainsKey(pcTrack.Id) && ActivePlayingTrack.IsFavourite != pcTrack.IsFavourite)
+            {
+                if (pcTrack.IsFavourite)
+                {
+                    favouriteIds.Add(pcTrack.Id);
+                    serverFavouriteTracks[pcTrack.Id] = pcTrack;
+                }
+                else
+                {
+                    favouriteIds.Remove(pcTrack.Id);
+                    serverFavouriteTracks.Remove(pcTrack.Id);
+                }
+
+                ActivePlayingTrack.IsFavourite = pcTrack.IsFavourite;
+                OnPropertyChanged(nameof(IsActiveFavourite));
+                SyncTrackStates();
             }
         }
     }
@@ -900,14 +935,21 @@ public sealed partial class MobileViewModel : ObservableObject, IDisposable
 
     private void RebuildHomeTracks()
     {
-        var source = Tracks.Count > 0 ? Tracks : DownloadedTracks;
-        IEnumerable<MobileTrack> filtered = HomeFilterIndex switch
+        IEnumerable<MobileTrack> filtered;
+        if (HomeFilterIndex == 1)
         {
-            1 => source.Where(IsTrackFavourite),
-            2 => DownloadedTracks,
-            3 => source.Where(static t => t.Bpm >= 180),
-            _ => source
-        };
+            filtered = GetFavouriteSourceTracks();
+        }
+        else
+        {
+            var source = Tracks.Count > 0 ? Tracks : DownloadedTracks;
+            filtered = HomeFilterIndex switch
+            {
+                2 => DownloadedTracks,
+                3 => source.Where(static t => t.Bpm >= 180),
+                _ => source
+            };
+        }
 
         HomeTracks.Clear();
         foreach (var track in filtered)
@@ -915,7 +957,7 @@ public sealed partial class MobileViewModel : ObservableObject, IDisposable
             HomeTracks.Add(CreateTrackItem(track));
         }
 
-        if (RecentTracks.Count == 0)
+        if (RecentTracks.Count == 0 && HomeFilterIndex != 1)
         {
             foreach (var item in HomeTracks.Take(3))
             {
@@ -930,13 +972,20 @@ public sealed partial class MobileViewModel : ObservableObject, IDisposable
 
     private void RebuildLibraryTracks()
     {
-        var source = Tracks.Count > 0 ? Tracks : DownloadedTracks;
-        IEnumerable<MobileTrack> filtered = LibraryFilterIndex switch
+        IEnumerable<MobileTrack> filtered;
+        if (LibraryFilterIndex == 2)
         {
-            0 => source,
-            2 => source.Where(IsTrackFavourite),
-            _ => DownloadedTracks
-        };
+            filtered = GetFavouriteSourceTracks();
+        }
+        else
+        {
+            var source = Tracks.Count > 0 ? Tracks : DownloadedTracks;
+            filtered = LibraryFilterIndex switch
+            {
+                0 => source,
+                _ => DownloadedTracks
+            };
+        }
 
         LibraryTracks.Clear();
         foreach (var track in filtered)
@@ -976,11 +1025,334 @@ public sealed partial class MobileViewModel : ObservableObject, IDisposable
         return vm;
     }
 
-    private bool IsTrackFavourite(MobileTrack track) => track.IsFavourite || localFavouriteIds.Contains(track.Id);
+    private bool IsTrackFavourite(MobileTrack track)
+    {
+        if (pendingFavouriteChanges.TryGetValue(track.Id, out var pending))
+        {
+            return pending;
+        }
+
+        return hasSyncedFavourites
+            ? favouriteIds.Contains(track.Id)
+            : favouriteIds.Contains(track.Id) || track.IsFavourite;
+    }
+
+    private async Task InitializeLocalStateAsync()
+    {
+        if (favouriteStore is not null)
+        {
+            await LoadFavouritesAsync().ConfigureAwait(true);
+        }
+
+        await LoadDownloadsAsync().ConfigureAwait(true);
+    }
+
+    private async Task LoadFavouritesAsync()
+    {
+        if (favouriteStore is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var state = await favouriteStore.LoadAsync().ConfigureAwait(true);
+            if (!hasSyncedFavourites)
+            {
+                hasSyncedFavourites = state.HasSyncedWithServer;
+                favouriteIds.UnionWith(state.FavouriteIds);
+                if (state.CachedFavouriteTracks is not null)
+                {
+                    foreach (var track in state.CachedFavouriteTracks)
+                    {
+                        serverFavouriteTracks.TryAdd(track.Id, track);
+                    }
+                }
+            }
+
+            foreach (var change in state.PendingChanges)
+            {
+                pendingFavouriteChanges.TryAdd(change.Id, change.IsFavourite);
+            }
+
+            foreach (var (id, isFavourite) in pendingFavouriteChanges)
+            {
+                if (isFavourite)
+                {
+                    favouriteIds.Add(id);
+                }
+                else
+                {
+                    favouriteIds.Remove(id);
+                }
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            // Keep default empty favourite state if local file cannot be read.
+        }
+    }
+
+    private async Task SaveFavouritesAsync()
+    {
+        if (favouriteStore is null)
+        {
+            return;
+        }
+
+        var state = new MobileFavouriteStoreState(
+            hasSyncedFavourites,
+            favouriteIds.ToArray(),
+            pendingFavouriteChanges.Select(static pair => new MobileFavouriteChange(pair.Key, pair.Value)).ToArray(),
+            serverFavouriteTracks.Values.ToArray());
+        try
+        {
+            await favouriteStore.SaveAsync(state).ConfigureAwait(true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            // Persistence failure should not break in-memory interaction.
+        }
+    }
+
+    private async Task ToggleFavouriteCoreAsync(MobileTrack track)
+    {
+        await initializationTask.ConfigureAwait(true);
+
+        var nextValue = !IsTrackFavourite(track);
+        pendingFavouriteChanges[track.Id] = nextValue;
+        if (nextValue)
+        {
+            favouriteIds.Add(track.Id);
+            serverFavouriteTracks[track.Id] = track with { IsFavourite = true };
+        }
+        else
+        {
+            favouriteIds.Remove(track.Id);
+            serverFavouriteTracks.Remove(track.Id);
+        }
+
+        UpdateTrackCollectionsFavouriteFlag();
+        if (ActivePlayingTrack?.Id == track.Id)
+        {
+            ActivePlayingTrack.IsFavourite = nextValue;
+            OnPropertyChanged(nameof(IsActiveFavourite));
+        }
+
+        SyncTrackStates();
+        if (IsHomeFilterFavourite)
+        {
+            RebuildHomeTracks();
+        }
+
+        if (IsLibraryFilterFavourite)
+        {
+            RebuildLibraryTracks();
+        }
+
+        await SaveFavouritesAsync().ConfigureAwait(true);
+
+        if (server is not null)
+        {
+            try
+            {
+                await server.SetFavouriteAsync(track.Id, nextValue).ConfigureAwait(true);
+                if (pendingFavouriteChanges.TryGetValue(track.Id, out var latestPending) && latestPending == nextValue)
+                {
+                    pendingFavouriteChanges.Remove(track.Id);
+                    await SaveFavouritesAsync().ConfigureAwait(true);
+                }
+            }
+            catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+            {
+                Status = $"お気に入り同期に失敗しました（次回接続時に再同期します）: {exception.Message}";
+            }
+        }
+    }
+
+    private async Task SyncFavouritesWithServerAsync(MobileServerClient client, bool forceFullFetch)
+    {
+        if (isSyncingFavourites)
+        {
+            return;
+        }
+
+        isSyncingFavourites = true;
+        try
+        {
+            var pendingSnapshot = pendingFavouriteChanges
+                .Select(static pair => new MobileFavouriteChange(pair.Key, pair.Value))
+                .ToArray();
+
+            if (pendingSnapshot.Length > 0)
+            {
+                var syncedSnapshot = await client.SyncFavouritesAsync(pendingSnapshot).ConfigureAwait(true);
+                foreach (var change in pendingSnapshot)
+                {
+                    if (pendingFavouriteChanges.TryGetValue(change.Id, out var currentPending) && currentPending == change.IsFavourite)
+                    {
+                        pendingFavouriteChanges.Remove(change.Id);
+                    }
+                }
+
+                await ApplyServerFavouriteSnapshotAsync(syncedSnapshot).ConfigureAwait(true);
+                return;
+            }
+
+            if (forceFullFetch)
+            {
+                var fullSnapshot = await client.GetFavouritesAsync(idsOnly: false).ConfigureAwait(true);
+                await ApplyServerFavouriteSnapshotAsync(fullSnapshot).ConfigureAwait(true);
+                return;
+            }
+
+            var idsSnapshot = await client.GetFavouritesAsync(idsOnly: true).ConfigureAwait(true);
+            if (!AreFavouriteIdsInSync(idsSnapshot.Ids))
+            {
+                var fullSnapshot = await client.GetFavouritesAsync(idsOnly: false).ConfigureAwait(true);
+                await ApplyServerFavouriteSnapshotAsync(fullSnapshot).ConfigureAwait(true);
+            }
+        }
+        finally
+        {
+            isSyncingFavourites = false;
+        }
+    }
+
+    private bool AreFavouriteIdsInSync(IReadOnlyList<Guid> serverIds)
+    {
+        if (!hasSyncedFavourites)
+        {
+            return false;
+        }
+
+        var serverSet = new HashSet<Guid>(serverIds);
+        foreach (var (id, pendingValue) in pendingFavouriteChanges)
+        {
+            if (pendingValue)
+            {
+                serverSet.Add(id);
+            }
+            else
+            {
+                serverSet.Remove(id);
+            }
+        }
+
+        return favouriteIds.SetEquals(serverSet);
+    }
+
+    private async Task ApplyServerFavouriteSnapshotAsync(MobileFavouriteSnapshot snapshot)
+    {
+        hasSyncedFavourites = true;
+        favouriteIds.Clear();
+        favouriteIds.UnionWith(snapshot.Ids);
+        foreach (var (id, pendingValue) in pendingFavouriteChanges)
+        {
+            if (pendingValue)
+            {
+                favouriteIds.Add(id);
+            }
+            else
+            {
+                favouriteIds.Remove(id);
+            }
+        }
+
+        if (snapshot.Tracks is not null)
+        {
+            serverFavouriteTracks.Clear();
+            foreach (var track in snapshot.Tracks)
+            {
+                serverFavouriteTracks[track.Id] = track with { IsFavourite = favouriteIds.Contains(track.Id) };
+            }
+        }
+
+        UpdateTrackCollectionsFavouriteFlag();
+        if (IsHomeFilterFavourite)
+        {
+            RebuildHomeTracks();
+        }
+
+        if (IsLibraryFilterFavourite)
+        {
+            RebuildLibraryTracks();
+        }
+
+        SyncTrackStates();
+        await SaveFavouritesAsync().ConfigureAwait(true);
+    }
+
+    private void UpdateTrackCollectionsFavouriteFlag()
+    {
+        for (var i = 0; i < Tracks.Count; i++)
+        {
+            var track = Tracks[i];
+            var isFav = IsTrackFavourite(track);
+            if (track.IsFavourite != isFav)
+            {
+                Tracks[i] = track with { IsFavourite = isFav };
+            }
+        }
+
+        for (var i = 0; i < DownloadedTracks.Count; i++)
+        {
+            var track = DownloadedTracks[i];
+            var isFav = IsTrackFavourite(track);
+            if (track.IsFavourite != isFav)
+            {
+                DownloadedTracks[i] = track with { IsFavourite = isFav };
+            }
+        }
+    }
+
+    private IEnumerable<MobileTrack> GetFavouriteSourceTracks()
+    {
+        if (Tracks.Count == 0 && !IsConnected)
+        {
+            return DownloadedTracks.Where(IsTrackFavourite);
+        }
+
+        var seen = new HashSet<Guid>();
+        var result = new List<MobileTrack>();
+        foreach (var track in serverFavouriteTracks.Values)
+        {
+            if (seen.Add(track.Id) && IsTrackFavourite(track))
+            {
+                result.Add(track with { IsFavourite = true });
+            }
+        }
+
+        foreach (var track in Tracks)
+        {
+            if (seen.Add(track.Id) && IsTrackFavourite(track))
+            {
+                result.Add(track with { IsFavourite = true });
+            }
+        }
+
+        foreach (var track in DownloadedTracks)
+        {
+            if (seen.Add(track.Id) && IsTrackFavourite(track))
+            {
+                result.Add(track with { IsFavourite = true });
+            }
+        }
+
+        return result
+            .OrderBy(static track => track.Artist, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(static track => track.Title, StringComparer.CurrentCultureIgnoreCase);
+    }
 
     private void SyncTrackStates()
     {
         var activeId = ActivePlayingTrack?.Id;
+        if (ActivePlayingTrack is not null)
+        {
+            ActivePlayingTrack.IsDownloaded = downloadedIds.Contains(ActivePlayingTrack.Id);
+            ActivePlayingTrack.IsFavourite = IsTrackFavourite(ActivePlayingTrack.Track);
+        }
+
         foreach (var collection in new[] { HomeTracks, RecentTracks, SearchResults, LibraryTracks })
         {
             foreach (var item in collection)

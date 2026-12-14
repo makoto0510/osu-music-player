@@ -8,6 +8,10 @@
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
   </ItemGroup>
   <ItemGroup>
+    <AvaloniaResource Include="..\OsuMusicPlayer.App\Assets\Fonts\Inter\*.otf" Link="Assets\Fonts\Inter\%(Filename)%(Extension)" />
+    <AvaloniaResource Include="..\OsuMusicPlayer.App\Assets\Fonts\BIZUDPGothic\*.ttf" Link="Assets\Fonts\BIZUDPGothic\%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../OsuMusicPlayer.Mobile.Core/OsuMusicPlayer.Mobile.Core.csproj" />
   </ItemGroup>
 </Project>

@@ -29,3 +29,18 @@ public sealed record MobilePlayerState(
     bool Shuffle,
     string Repeat,
     IReadOnlyList<MobileTrack> Queue);
+
+public sealed record MobileFavouriteChange(Guid Id, bool IsFavourite);
+
+public sealed record MobileFavouriteSyncRequest(IReadOnlyList<MobileFavouriteChange> Changes);
+
+public sealed record MobileFavouriteSnapshot(IReadOnlyList<Guid> Ids, IReadOnlyList<MobileTrack>? Tracks = null);
+
+public sealed record MobileFavouriteStoreState(
+    bool HasSyncedWithServer,
+    IReadOnlyList<Guid> FavouriteIds,
+    IReadOnlyList<MobileFavouriteChange> PendingChanges,
+    IReadOnlyList<MobileTrack>? CachedFavouriteTracks = null)
+{
+    public static MobileFavouriteStoreState Empty { get; } = new(false, [], [], []);
+}

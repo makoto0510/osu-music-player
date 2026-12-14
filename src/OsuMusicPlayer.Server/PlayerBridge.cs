@@ -37,6 +37,12 @@ public sealed record PlayerState(
     string Repeat,
     IReadOnlyList<ServerTrack> Queue);
 
+public sealed record FavouriteChange(Guid Id, bool IsFavourite);
+
+public sealed record FavouriteSyncRequest(IReadOnlyList<FavouriteChange> Changes);
+
+public sealed record FavouriteSnapshot(IReadOnlyList<Guid> Ids, IReadOnlyList<ServerTrack>? Tracks = null);
+
 /// <summary>
 /// What the server needs from the player. Implementations marshal to the UI thread; the
 /// server never touches view models directly.
@@ -68,4 +74,8 @@ public interface IPlayerBridge
     Task<bool> EnqueueAsync(Guid id, CancellationToken cancellationToken);
 
     Task<bool> ToggleFavouriteAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<bool> SetFavouriteAsync(Guid id, bool isFavourite, CancellationToken cancellationToken);
+
+    Task<int> SyncFavouritesAsync(IReadOnlyList<FavouriteChange> changes, CancellationToken cancellationToken);
 }

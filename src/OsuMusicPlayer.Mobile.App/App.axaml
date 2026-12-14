@@ -2,10 +2,16 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="OsuMusicPlayer.Mobile.App.App"
              RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <FontFamily x:Key="ContentControlThemeFontFamily">avares://OsuMusicPlayer.Mobile.App/Assets/Fonts/Inter#Inter, avares://OsuMusicPlayer.Mobile.App/Assets/Fonts/BIZUDPGothic#BIZ UDPGothic</FontFamily>
+  </Application.Resources>
   <Application.Styles>
     <FluentTheme />
     <Style Selector="Control">
-      <Setter Property="TextElement.FontFamily" Value="Noto Sans CJK JP, Noto Sans JP, Yu Gothic UI, Meiryo, sans-serif" />
+      <Setter Property="TextElement.FontFamily" Value="{StaticResource ContentControlThemeFontFamily}" />
+    </Style>
+    <Style Selector="TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource ContentControlThemeFontFamily}" />
     </Style>
   </Application.Styles>
 </Application>

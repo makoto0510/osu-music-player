@@ -1,4 +1,5 @@
 using OsuMusicPlayer.Audio;
+using OsuMusicPlayer.Server;
 
 namespace OsuMusicPlayer.App.ViewModels;
 
@@ -55,10 +56,43 @@ public sealed partial class MainWindowViewModel
             return false;
         }
 
-        var previous = SelectedTrack;
-        SelectedTrack = track;
-        ToggleFavouriteCommand.Execute(null);
-        SelectedTrack = previous;
+        applyFavourite(track, !track.IsFavourite);
+        finishFavouriteUpdate();
         return true;
+    }
+
+    internal bool SetFavouriteById(Guid id, bool isFavourite)
+    {
+        if (FindTrack(id) is not { } track)
+        {
+            return false;
+        }
+
+        if (applyFavourite(track, isFavourite))
+        {
+            finishFavouriteUpdate();
+        }
+
+        return true;
+    }
+
+    internal int SyncFavourites(IReadOnlyList<FavouriteChange> changes)
+    {
+        ArgumentNullException.ThrowIfNull(changes);
+        var changed = 0;
+        foreach (var change in changes)
+        {
+            if (FindTrack(change.Id) is { } track && applyFavourite(track, change.IsFavourite))
+            {
+                changed++;
+            }
+        }
+
+        if (changed > 0)
+        {
+            finishFavouriteUpdate();
+        }
+
+        return changed;
     }
 }

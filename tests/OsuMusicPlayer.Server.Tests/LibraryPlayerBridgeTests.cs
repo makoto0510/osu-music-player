@@ -32,5 +32,10 @@ public sealed class LibraryPlayerBridgeTests
         (await bridge.ToggleFavouriteAsync(set.Id, CancellationToken.None)).Should().BeTrue();
         (await bridge.GetTrackAsync(set.Id, CancellationToken.None))!.IsFavourite.Should().BeTrue();
         (await bridge.ToggleFavouriteAsync(Guid.NewGuid(), CancellationToken.None)).Should().BeFalse();
+
+        (await bridge.SetFavouriteAsync(set.Id, false, CancellationToken.None)).Should().BeTrue();
+        (await bridge.GetTrackAsync(set.Id, CancellationToken.None))!.IsFavourite.Should().BeFalse();
+        (await bridge.SyncFavouritesAsync([new FavouriteChange(set.Id, true), new FavouriteChange(Guid.NewGuid(), true)], CancellationToken.None)).Should().Be(1);
+        (await bridge.GetTrackAsync(set.Id, CancellationToken.None))!.IsFavourite.Should().BeTrue();
     }
 }
