@@ -64,16 +64,28 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        track.IsFavourite = !track.IsFavourite;
-        if (track.IsFavourite)
+        applyFavourite(track, !track.IsFavourite);
+        finishFavouriteUpdate();
+    }
+
+    private bool applyFavourite(TrackItemViewModel track, bool isFavourite)
+    {
+        var changed = track.IsFavourite != isFavourite;
+        track.IsFavourite = isFavourite;
+        if (isFavourite)
         {
-            favouriteIds.Add(track.Model.Id);
+            changed |= favouriteIds.Add(track.Model.Id);
         }
         else
         {
-            favouriteIds.Remove(track.Model.Id);
+            changed |= favouriteIds.Remove(track.Model.Id);
         }
 
+        return changed;
+    }
+
+    private void finishFavouriteUpdate()
+    {
         notifyFavouriteChanged();
         rebuildViews();
         if (SelectedView?.Kind == LibraryViewKind.Favourites)

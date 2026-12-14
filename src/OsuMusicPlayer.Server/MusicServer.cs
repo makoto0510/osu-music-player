@@ -226,6 +226,28 @@ public sealed class MusicServer : IAsyncDisposable
             await bridge.EnqueueAsync(id, cancellationToken).ConfigureAwait(false) ? Results.Ok() : Results.NotFound());
         app.MapPost("/api/favourite/{id:guid}", async (Guid id, CancellationToken cancellationToken) =>
             await bridge.ToggleFavouriteAsync(id, cancellationToken).ConfigureAwait(false) ? Results.Ok() : Results.NotFound());
+        app.MapPut("/api/favourite/{id:guid}", async (Guid id, bool value, CancellationToken cancellationToken) =>
+            await bridge.SetFavouriteAsync(id, value, cancellationToken).ConfigureAwait(false) ? Results.Ok() : Results.NotFound());
+        app.MapGet("/api/favourites", async (bool? idsOnly, CancellationToken cancellationToken) =>
+            Results.Ok(await buildFavouriteSnapshotAsync(bridge, idsOnly == true, cancellationToken).ConfigureAwait(false)));
+        app.MapPost("/api/favourites/sync", async (FavouriteSyncRequest? request, CancellationToken cancellationToken) =>
+        {
+            if (request?.Changes is null)
+            {
+                return Results.BadRequest();
+            }
+
+            await bridge.SyncFavouritesAsync(request.Changes, cancellationToken).ConfigureAwait(false);
+            return Results.Ok(await buildFavouriteSnapshotAsync(bridge, idsOnly: false, cancellationToken).ConfigureAwait(false));
+        });
+    }
+
+    private static async Task<FavouriteSnapshot> buildFavouriteSnapshotAsync(IPlayerBridge bridge, bool idsOnly, CancellationToken cancellationToken)
+    {
+        var tracks = await bridge.GetTracksAsync(cancellationToken).ConfigureAwait(false);
+        var favourites = tracks.Where(static track => track.IsFavourite).ToArray();
+        var ids = favourites.Select(static track => track.Id).ToArray();
+        return new FavouriteSnapshot(ids, idsOnly ? null : favourites);
     }
 
     internal static async Task<IResult> overlayPage(string overlayDirectory)

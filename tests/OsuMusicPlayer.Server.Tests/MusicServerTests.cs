@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using FluentAssertions;
+using OsuMusicPlayer.Mobile.Core;
 using Xunit;
 
 namespace OsuMusicPlayer.Server.Tests;
@@ -151,6 +152,52 @@ public sealed class MusicServerTests
     }
 
     [Fact]
+    public async Task MobileClient_UsesServerContract()
+    {
+        var bridge = new FakeBridge(Path.Combine(Path.GetTempPath(), "unused-mobile-test.mp3"));
+        await using var server = new MusicServer();
+        await server.StartAsync(new MusicServerOptions { Port = 0, AllowRemoteConnections = false }, bridge);
+        using var httpClient = new HttpClient { BaseAddress = new Uri(server.Urls[0]) };
+        var client = new MobileServerClient(httpClient);
+
+        var page = await client.GetTracksAsync("camellia", limit: 10);
+        page.Total.Should().Be(1);
+        page.Items.Should().ContainSingle().Which.Id.Should().Be(bridge.Tracks[0].Id);
+        (await client.GetStateAsync()).Volume.Should().Be(1);
+
+        await client.PlayAsync(bridge.Tracks[0].Id);
+        bridge.Played.Should().ContainSingle().Which.Should().Be(bridge.Tracks[0].Id);
+        await client.SetVolumeAsync(0.25);
+        bridge.Volume.Should().Be(0.25);
+        client.GetAudioUri(bridge.Tracks[0].Id).AbsolutePath.Should().Be($"/api/tracks/{bridge.Tracks[0].Id:D}/audio");
+
+        await client.SetFavouriteAsync(bridge.Tracks[0].Id, true);
+        bridge.Tracks[0].IsFavourite.Should().BeTrue();
+        var idsOnly = await client.GetFavouritesAsync(idsOnly: true);
+        idsOnly.Ids.Should().BeEquivalentTo([bridge.Tracks[0].Id, bridge.Tracks[1].Id]);
+        idsOnly.Tracks.Should().BeNull();
+
+        var synced = await client.SyncFavouritesAsync([new MobileFavouriteChange(bridge.Tracks[1].Id, false)]);
+        synced.Ids.Should().Equal(bridge.Tracks[0].Id);
+        synced.Tracks.Should().ContainSingle().Which.Id.Should().Be(bridge.Tracks[0].Id);
+    }
+
+    [Fact]
+    public async Task MobileClient_RejectsInvalidAddressesAndControlValues()
+    {
+        using var noAddress = new HttpClient();
+        FluentActions.Invoking(() => new MobileServerClient(noAddress)).Should().Throw<ArgumentException>();
+
+        using var httpClient = new HttpClient { BaseAddress = new Uri("http://localhost:5150/") };
+        var client = new MobileServerClient(httpClient);
+        using var pathAddress = new HttpClient { BaseAddress = new Uri("http://localhost:5150/remote/") };
+        FluentActions.Invoking(() => new MobileServerClient(pathAddress)).Should().Throw<ArgumentException>();
+        await FluentActions.Awaiting(() => client.SeekAsync(double.NaN)).Should().ThrowAsync<ArgumentOutOfRangeException>();
+        await FluentActions.Awaiting(() => client.SetVolumeAsync(1.5)).Should().ThrowAsync<ArgumentOutOfRangeException>();
+        await FluentActions.Awaiting(() => client.GetTracksAsync(offset: -1)).Should().ThrowAsync<ArgumentOutOfRangeException>();
+    }
+
+    [Fact]
     public void ContentTypes_AreSniffedForExtensionlessLazerFiles()
     {
         var ogg = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
@@ -201,6 +248,45 @@ public sealed class MusicServerTests
         public Task SeekAsync(double seconds, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task SetVolumeAsync(double volume, CancellationToken cancellationToken) { Volume = volume; return Task.CompletedTask; }
         public Task<bool> EnqueueAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult(Tracks.Any(track => track.Id == id));
-        public Task<bool> ToggleFavouriteAsync(Guid id, CancellationToken cancellationToken) { var ok = Tracks.Any(track => track.Id == id); if (ok) { Favourited.Add(id); } return Task.FromResult(ok); }
+        public Task<bool> ToggleFavouriteAsync(Guid id, CancellationToken cancellationToken)
+        {
+            var index = Tracks.FindIndex(track => track.Id == id);
+            if (index < 0)
+            {
+                return Task.FromResult(false);
+            }
+
+            Favourited.Add(id);
+            Tracks[index] = Tracks[index] with { IsFavourite = !Tracks[index].IsFavourite };
+            return Task.FromResult(true);
+        }
+
+        public Task<bool> SetFavouriteAsync(Guid id, bool isFavourite, CancellationToken cancellationToken)
+        {
+            var index = Tracks.FindIndex(track => track.Id == id);
+            if (index < 0)
+            {
+                return Task.FromResult(false);
+            }
+
+            Tracks[index] = Tracks[index] with { IsFavourite = isFavourite };
+            return Task.FromResult(true);
+        }
+
+        public Task<int> SyncFavouritesAsync(IReadOnlyList<FavouriteChange> changes, CancellationToken cancellationToken)
+        {
+            var count = 0;
+            foreach (var change in changes)
+            {
+                var index = Tracks.FindIndex(track => track.Id == change.Id);
+                if (index >= 0)
+                {
+                    Tracks[index] = Tracks[index] with { IsFavourite = change.IsFavourite };
+                    count++;
+                }
+            }
+
+            return Task.FromResult(count);
+        }
     }
 }

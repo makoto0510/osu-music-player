@@ -86,6 +86,10 @@ public sealed class ViewModelPlayerBridge(MainWindowViewModel viewModel, IUiDisp
 
     public Task<bool> ToggleFavouriteAsync(Guid id, CancellationToken cancellationToken) => onUi(() => viewModel.ToggleFavouriteById(id));
 
+    public Task<bool> SetFavouriteAsync(Guid id, bool isFavourite, CancellationToken cancellationToken) => onUi(() => viewModel.SetFavouriteById(id, isFavourite));
+
+    public Task<int> SyncFavouritesAsync(IReadOnlyList<FavouriteChange> changes, CancellationToken cancellationToken) => onUi(() => viewModel.SyncFavourites(changes));
+
     private async Task<T> onUi<T>(Func<T> read)
     {
         T result = default!;

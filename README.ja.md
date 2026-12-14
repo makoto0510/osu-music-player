@@ -218,6 +218,8 @@ Queue / Playlists / Browse / EQ / Sources / Settings の開閉状態は、次回
 
 内蔵サーバー（既定ポート: `5150`）を有効にすると、ブラウザ経由でのコントロールや配信画面への組み込みが可能になります。
 
+Androidネイティブアプリの初期版も開発中です。現状の機能とビルド手順は [Android アプリのREADME](src/OsuMusicPlayer.Mobile.Android/README.md) を参照してください。
+
 | パス | 説明・用途 |
 | :--- | :--- |
 | `http://<IP>:5150/` | **Web リモート UI:** スマホやタブレットから再生操作、全曲・お気に入り・プレイリストの閲覧、および「Play here」機能による端末側への音声ストリーミング |
